@@ -1,0 +1,19 @@
+{
+  "name": "houde-glass",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build --webpack",
+    "start": "next start",
+    "trade": "node --env-file-if-exists=.env.local scripts/trade.mjs",
+    "predev": "node scripts/video.mjs",
+    "prebuild": "node scripts/video.mjs"
+  },
+  "dependencies": {
+    "csv-parse": "^7.0.3",
+    "next": "^16.5.3",
+    "nodemailer": "^10.6.7",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  }
+}

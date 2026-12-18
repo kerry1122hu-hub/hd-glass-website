@@ -1,0 +1,9 @@
+node_modules/
+.next/
+.env*
+!.env.example
+.private/
+data/products.csv
+/node_modules
+/preview-out
+/public/media/houde-tour.mp4
