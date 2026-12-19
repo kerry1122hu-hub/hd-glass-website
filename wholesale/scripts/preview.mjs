@@ -1,14 +1,13 @@
 import fs from 'node:fs'
 import {spawn} from 'node:child_process'
-import {once} from 'node:events'
 import assert from 'node:assert/strict'
 import {parse} from 'csv-parse/sync'
 const port=3285, base='http://127.0.0.1:'+port
 const rows=parse(fs.readFileSync('data/products.example.csv'),{columns:true})
 assert(!rows.some(p=>p.aud_ex_gst),'Remove all prices from demo data')
-const server=spawn(process.execPath,['node_modules/next/dist/bin/next','start','-H','127.0.0.1','-p',String(port)],{stdio:'inherit',env:{...process.env,SITE_URL:base,DB_PATH:':memory:',DEMO_ONLY:'yes',PUBLISH:'no',CONTACT_EMAIL:''}})
 const dir='preview-out'
 assert(!fs.existsSync(dir),'Use an empty preview output directory')
+const server=spawn(process.execPath,['node_modules/next/dist/bin/next','start','-H','127.0.0.1','-p',String(port)],{stdio:'inherit',env:{...process.env,SITE_URL:base,DB_PATH:':memory:',DEMO_ONLY:'yes',PUBLISH:'no',CONTACT_EMAIL:''}})
 try{
  for(let i=0;i<100;i++){
   if(server.exitCode!==null)throw Error('Preview failed to start')

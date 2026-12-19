@@ -1,7 +1,11 @@
-[[redirects]]
-  from = "/*"
-  to = "/index.html"
-  status = 200
-
+# Test branch only. Never serve the checkout, legacy redirects or server data.
 [build]
-  publish = "."
+  command = "cd wholesale && npm ci --no-audit --no-fund && npm run build && node scripts/preview.mjs"
+  publish = "wholesale/preview-out"
+
+[build.environment]
+  NODE_VERSION = "24"
+  NEXT_TELEMETRY_DISABLED = "1"
+  DEMO_ONLY = "yes"
+  DB_PATH = ":memory:"
+  PUBLISH = "no"
