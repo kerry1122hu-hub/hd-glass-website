@@ -2,7 +2,7 @@ import {useState} from 'react'
 import dimensions from './dimensions.json'
 import {alt} from './seo'
 import {quoteItems} from './variants'
-export default function SizePage({demo,product,price,cart,save,ready,setNotice}){
+export default function SizePage({product,price,cart,save,ready,setNotice}){
  const [active,setActive]=useState(0),[message,setMessage]=useState('')
  const photos=product.photos.split('|').map((file,i)=>[file,i===0?(alt[product.sku]||product.name+' in the wholesale collection'):product.name+(i===1?' — product view':' — design detail '+(i-1))])
  const [first,second]=product.cols.split(';')
@@ -23,7 +23,7 @@ export default function SizePage({demo,product,price,cart,save,ready,setNotice})
  }
  const [src,text]=photos[active]
  return <section className="sizePage">
- <a href={demo?'/range-'+product.category.toLowerCase().replace(/[^a-z0-9]+/g,'-')+'.html':'/catalogue?category='+encodeURIComponent(product.category)}>← {product.category}</a>
+ <a href={'/catalogue?category='+encodeURIComponent(product.category)}>← {product.category}</a>
  <div className="sizeLayout">
  <div><div className="photoFrame"><img className="mainPhoto" src={'/images/'+src} {...dimensions[src]} alt={text} fetchPriority="high"/></div>
  <div className="thumbs">{photos.map(([file,label],i)=><button key={file} aria-label={'Show '+label} aria-pressed={i===active} onClick={()=>setActive(i)}><span className="photoFrame"><img src={'/images/'+file} alt={label} {...dimensions[file]}/></span></button>)}</div>

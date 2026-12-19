@@ -32,6 +32,6 @@ export function discovery(route,res,origin,items){
  const xml=route==='sitemap.xml'
  const urls=[...Object.keys(descriptions),...items.map(p=>p.sku+'.html')]
  res.setHeader('Content-Type',(xml?'application/xml':'text/plain')+'; charset=utf-8')
- res.end(xml?'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+urls.map(path=>'  <url><loc>'+origin+'/'+path+'</loc></url>').join('\n')+'\n</urlset>':'User-agent: *\nAllow: /\nSitemap: '+origin+'/sitemap.xml\n')
+ res.end(xml?'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+urls.map(path=>'  <url><loc>'+origin+'/'+path+'</loc></url>').join('\n')+'\n</urlset>':'User-agent: *\nDisallow: /\n')
  return {props:{}}
 }
