@@ -8,7 +8,7 @@ Run `npm ci`, `npm run build` and `node scripts/preview.mjs` from a clean checko
 
 Edit data/products.example.csv to maintain the public catalogue. Keep aud_ex_gst blank. Images and video are in public. Never commit live pricing, member lists, SMTP credentials or enquiry data.
 
-The static preview blocks indexing, simulates forms locally, and disables authentication. Check category filters, product quantities, the quote list after reload, video playback and the sample confirmation before sharing. A manual snapshot does not automatically follow branch updates.
+The static preview blocks indexing, simulates forms locally, and disables authentication. Check category filters, product quantities, the quote list after reload, video playback and the sample confirmation before sharing. Netlify watches codex/wholesale-preview using the root netlify.toml. After a push, verify that /revision.txt matches the Git commit and that /catalogue loads without login. The main branch remains independent.
 
 ## Server deployment
 

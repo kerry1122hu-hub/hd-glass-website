@@ -31,5 +31,7 @@ try{
  for(const asset of ['images','media'])fs.cpSync('public/'+asset,dir+'/'+asset,{recursive:true})
  fs.writeFileSync(dir+'/robots.txt','User-agent: *\nDisallow: /\n')
  fs.writeFileSync(dir+'/_headers','/*\n  X-Robots-Tag: noindex, nofollow\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: no-referrer\n  X-Frame-Options: DENY\n')
+ const revision=process.env.COMMIT_REF
+ if(revision && /^[0-9a-f]{40}$/.test(revision))fs.writeFileSync(dir+'/revision.txt',revision+'\n')
  console.log('Generated',urls.length,'preview pages')
 }finally{server.kill()}
