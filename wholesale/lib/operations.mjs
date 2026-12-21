@@ -1,3 +1,5 @@
+import sharp from 'sharp'
+import {sections} from './content.mjs'
 import {getStore} from '@netlify/blobs'
 import {readFileSync} from 'node:fs'
 import {promisify} from 'node:util'
@@ -35,28 +37,30 @@ async function update(s,key,change){
  }
  need(false,'Record changed. Refresh and try again.',409)
 }
+// Launch assortment. An explicit editor selection always takes precedence.
+const launchArrivals=['petal-cup','pastel-relief-vases','bamboo-coffee-jars','fluted-bulb-vases']
 let initial
 function seed(){
- if(!initial)initial=parse(readFileSync(process.cwd()+'/data/products.example.csv'),{columns:true,bom:true,trim:true,skip_empty_lines:true}).map(({aud_ex_gst,...p})=>({...p,photos:p.photos||p.image,active:true,version:0,price:''}))
+ if(!initial)initial=parse(readFileSync(process.cwd()+'/data/products.example.csv'),{columns:true,bom:true,trim:true,skip_empty_lines:true}).map(({aud_ex_gst,...p})=>({...p,isNew:launchArrivals.includes(p.sku),photos:p.photos||p.image,active:true,version:0,price:''}))
  return initial
 }
 function merge(changes={}){
  const bySku=new Map(seed().map(p=>[p.sku,p]))
- for(const p of Object.values(changes))bySku.set(p.sku,p)
+ for(const p of Object.values(changes))bySku.set(p.sku,{...p,isNew:p.isNew??launchArrivals.includes(p.sku)})
  return [...bySku.values()]
 }
-export async function catalogue(s,access='guest'){
+export async function catalogue(s,access='guest',previewRoute=''){
  const all=merge(await read(s,'catalogue')||{})
  if(access==='admin')return all.map(p=>({...p,options:optionsFor(p)}))
  const full=access==='reader'||access==='buyer'
- return all.filter(p=>p.active).map(p=>{
+ return all.filter(p=>p.active||p.sku+'.html'===previewRoute).map(p=>{
   const {sku,name,category,image,description,type}=p
   const opts=optionsFor(p)
   const options=opts.slice(0,full?opts.length:Math.ceil(opts.length/3)).map(({sku,spec,model,colour,reference,wholesale})=>({
     sku,spec,model,colour,...(full?{reference}:{}),...(access==='buyer'?{wholesale}:{}),
   }))
   const photos=p.photos.split('|')
-  return {sku,name,category,image,description,type,options,count:opts.length,
+  return {sku,name,category,image,description,type,isNew:p.isNew===true,options,count:opts.length,
    photos:full?p.photos:photos.slice(0,Math.ceil(photos.length/3)).join('|'),
    ...(full?{specs:p.specs,tip:p.tip,pack:p.pack}:{}),...(access==='buyer'?{price:p.price}:{})}
  })
@@ -74,9 +78,24 @@ export async function session(s,req,admin=false){
  if(!token)return null
  const user=await read(s,'sessions/'+digest(token))
  if(!user||user.until<=Date.now()||user.admin!==admin)return null
- if(admin)return env.HD_ADMIN_HASH&&user.epoch===digest(env.HD_ADMIN_HASH)?user:null
+ if(admin){
+  const account=await adminAccount(s)
+  return account&&user.epoch===account.epoch?{...user,username:account.username,configured:!!account.salt}:null
+ }
  const m=await read(s,memberKey(user.email))
  return m?.state==='approved'&&m.epoch===user.epoch?user:null
+}
+const accountKey='settings/administrator'
+async function adminAccount(s){
+ const row=await read(s,accountKey)
+ if(row)return row
+ if(!/^[a-f0-9]{64}$/.test(env.HD_ADMIN_HASH||''))return null
+ return {username:'admin',key:env.HD_ADMIN_HASH,epoch:digest(env.HD_ADMIN_HASH)}
+}
+async function correctPassword(account,value){
+ if(!account||typeof value!=='string'||!value||value.length>150)return false
+ const key=account.salt?await passwordKey(value,account.salt):digest(value.trim())
+ return timingSafeEqual(Buffer.from(key,'hex'),Buffer.from(account.key,'hex'))
 }
 async function issue(s,res,admin,email,epoch){
  const token=random(),ttl=admin?28800:86400
@@ -150,7 +169,9 @@ function validatedOptions(p,old){
   return raw?Number(raw).toFixed(2):''
  }
  return p.options.map((o,i)=>{
-  const sku=o.sku||(!old&&!i?p.sku:p.sku+'-v'+random().slice(0,12))
+  const custom=text(o.newSku,75)
+  need(!custom||!o.sku&&/^[A-Za-z0-9]+(-[A-Za-z0-9]+)*$/.test(custom)&&!Object.hasOwn(Object.prototype,custom),'请使用字母、数字或连字符填写规格 SKU')
+  const sku=o.sku||custom||(!old&&!i?p.sku:p.sku+'-v'+random().slice(0,12))
   need((!o.sku||prior.some(x=>x.sku===sku))&&!ids.has(sku),'选项货号无效或重复')
   ids.add(sku)
   const spec=text(o.spec,120),model=text(o.model,90),colour=text(o.colour,70)
@@ -160,31 +181,99 @@ function validatedOptions(p,old){
   return {sku,spec,model,colour,reference:amount(o.reference),wholesale:amount(o.wholesale)}
  })
 }
+async function uploadImage(s,upload){
+ let image
+ if(upload){
+  need(typeof upload==='string'&&upload.startsWith('data:image/webp;base64,'),'图片格式不正确')
+  const bytes=Buffer.from(upload.split(',')[1],'base64')
+  need(bytes.length<=3600000&&bytes.toString('ascii',0,4)==='RIFF'&&bytes.toString('ascii',8,12)==='WEBP','请选择不超过 3.6 MB 的 WebP 图片')
+  image=digest(bytes)+'.webp'
+  const source=sharp(bytes,{limitInputPixels:3840*3840})
+  const meta=await source.metadata().catch(()=>null)
+  need(meta?.format==='webp'&&Math.max(meta.width,meta.height)<=3840&&!(meta.pages>1),'请选择有效的静态 WebP 图片')
+  for(const width of [640,1280,1920]){
+   if(meta.width<=width)continue
+   const resized=await source.clone().resize({width,withoutEnlargement:true}).webp({quality:91,smartSubsample:true}).toBuffer()
+   await s.set('images/'+width+'/'+image,resized)
+  }
+  await s.set('images/'+image,bytes)
+ }
+ need(image,'请选择图片')
+ return image
+}
+const contentKey='website-v1'
+export async function getContent(s,route,draft){
+ const site=await read(s,contentKey)||{}
+ function page(id){
+  if(!Object.hasOwn(sections,id))return []
+  const row=site[id]
+  return (draft===id&&row?.draft)||row?.live||sections[id]
+ }
+ return {global:page('global'),blocks:page(route),covers:['home','catalogue'].includes(route)?page('covers'):[]}
+}
+async function website(s,b){
+ const {page,kind}=b
+ need(Object.hasOwn(sections,page),'页面不存在')
+ const defaults=sections[page]
+ const result=row=>({version:row.version,blocks:row.draft||row.live||defaults,draft:!!row.draft,local:env.HD_LOCAL==='1'})
+ if(kind==='loadPage')return result((await read(s,contentKey))?.[page]||{version:0})
+ let blocks
+ if(kind==='savePage'){
+  need(Array.isArray(b.blocks)&&b.blocks.length===defaults.length,'版块数量不正确')
+  const seen=new Set()
+  blocks=await Promise.all(b.blocks.map(async (x,i)=>{
+   const d=defaults.find(v=>v.id===x?.id)
+   need(d&&!seen.has(x.id),'版块不存在或重复')
+   seen.add(x.id)
+   const group=id=>page==='about'?(id==='lead'?'lead':'rest'):page==='covers'?'covers':page==='home'&&defaults.slice(0,3).some(v=>v.id===id)?'slide':id
+   need(group(x.id)===group(defaults[i].id),'版块位置不正确')
+   const clean={}
+   for(const key of Object.keys(d)){
+    const value=text(x[key],key==='body'?4000:key==='link'?350:180)
+    if(key==='image'&&value!==d.image){
+     need(/^[a-f0-9]{64}\.webp$/.test(value)&&await s.getMetadata('images/'+value),'图片不存在，请重新上传')
+    }
+    if(key==='link')need(/^\/(?!\/)[a-zA-Z0-9._~/?&%#=+-]*$/.test(value),'请填写以 / 开头的站内链接')
+    if(key==='layout')need(['left','right'].includes(value))
+    need(value||!d[key], '请填写必要的英文内容')
+    clean[key]=value
+   }
+   need(!clean.image||!('alt' in clean)||clean.alt,'请填写英文图片描述')
+   return clean
+  }))
+ }
+ const site=await update(s,contentKey,(site={})=>{
+  const row=site[page]||{version:0}
+  need(b.version===row.version,'其他窗口已修改此页，请重新加载',409)
+  if(kind==='publishPage')need(row.draft,'请先保存草稿')
+  return {...site,[page]:{version:row.version+1,live:kind==='publishPage'?row.draft:row.live||defaults,draft:blocks||null}}
+ })
+ return result(site[page])
+}
 async function saveProduct(s,b){
  const p=b.product||{},sku=text(p.sku,75,true)
- need(/^[a-z0-9]+(-[a-z0-9]+)*$/.test(sku)&&!['constructor','toString','prototype','admin','api','quote','contact','catalogue','about','terms','apply','login','faq','privacy','index','404','500'].includes(sku),'请使用小写英文、数字和连字符组成的独立货号')
+ need(/^[a-z0-9]+(-[a-z0-9]+)*$/.test(sku)&&!['constructor','toString','prototype','admin','api','wishlist','quote','contact','catalogue','about','terms','apply','login','faq','privacy','index','404','500'].includes(sku),'请使用小写英文、数字和连字符组成的独立货号')
  const price=text(p.price,10)
  need(!price||/^\d{1,7}(\.\d{1,2})?$/.test(price)&&Number(price)>0,'请输入大于零的澳元价格，或留空')
  const fields={}
  for(const [k,max] of Object.entries({name:120,category:60,description:1600,specs:1600,tip:900,pack:1400}))fields[k]=text(p[k],max,['name','category','description','specs'].includes(k))
- let image
- if(p.upload){
-  need(typeof p.upload==='string'&&p.upload.startsWith('data:image/webp;base64,'),'图片格式不正确')
-  const bytes=Buffer.from(p.upload.split(',')[1],'base64')
-  need(bytes.length<1000000&&bytes.toString('ascii',0,4)==='RIFF'&&bytes.toString('ascii',8,12)==='WEBP','请选择小于 1MB 的 WebP 图片')
-  image=digest(bytes)+'.webp'
-  await s.set('images/'+image,bytes)
+ const image=p.upload?await uploadImage(s,p.upload):null
+ if(p.gallery!==undefined){
+  need(Array.isArray(p.gallery)&&p.gallery.length<=30,'详情图片过多')
+  const previous=(await catalogue(s,'admin')).find(x=>x.sku===sku)?.photos.split('|')||[]
+  for(const file of p.gallery)need(previous.includes(file)||typeof file==='string'&&/^[a-f0-9]{64}\.webp$/.test(file)&&await s.getMetadata('images/'+file),'请重新上传详情图')
  }
  await update(s,'catalogue',(changes={})=>{
   const all=merge(changes),old=all.find(x=>x.sku===sku)
   need(old?old.version===p.version:p.version===-1,'货号已存在或记录已更新，请刷新',409)
   need(old||image,'新增产品请上传主图')
   need(old||!quoteItems(all).some(x=>x.sku===sku),'与现有规格货号重复')
-  const next={type:'product',sizes:'',cols:'',...old,...fields,sku,price:price?Number(price).toFixed(2):'',active:p.active===true,version:p.version+1}
+  const next={type:'product',sizes:'',cols:'',...old,...fields,sku,price:price?Number(price).toFixed(2):'',active:p.active===true,isNew:p.isNew===true,version:p.version+1}
   next.options=validatedOptions({...p,sku},old)
   const used=new Set(all.filter(x=>x.sku!==sku).flatMap(x=>[x.sku,...optionsFor(x).map(o=>o.sku)]))
   need(!next.options.some(o=>used.has(o.sku)),'选项与现有货号冲突')
   if(image){next.image=image;next.photos=[image,...(old?.photos||'').split('|').slice(1)].join('|')}
+  if(p.gallery)next.photos=[...new Set([next.image,...p.gallery].filter(Boolean))].join('|')
   return {...changes,[sku]:next}
  })
  return {ok:true}
@@ -206,11 +295,43 @@ export async function handle(req,res){
  }
  if(kind==='adminLogin'){
   await limit(s,'admin'+ip,10)
-  need(env.HD_ADMIN_HASH&&timingSafeEqual(Buffer.from(digest(text(b.password,150,true))),Buffer.from(env.HD_ADMIN_HASH)),'管理密码不正确或尚未设置',401)
-  await issue(s,res,true,'',digest(env.HD_ADMIN_HASH));return {ok:true}
+  const account=await adminAccount(s)
+  const username=text(b.username??(account?.salt?'':'admin'),80)
+  need(await correctPassword(account,b.password)&&username===account.username,'管理员账号或密码不正确',401)
+  await issue(s,res,true,'',account.epoch);return {ok:true}
+ }
+ if(kind==='updateAdmin'){
+  const user=await session(s,req,true)
+  need(user,'请重新登录',401)
+  await limit(s,'admin-change'+ip,10)
+  const current=await adminAccount(s)
+  need(current?.epoch===user.epoch&&await correctPassword(current,b.currentPassword),'当前密码不正确',403)
+  const username=text(b.username,80,true)
+  need(/^[a-zA-Z0-9][a-zA-Z0-9._@+-]{2,79}$/.test(username),'账号请使用 3 至 80 个英文字母、数字或 . _ @ + -')
+  const password=b.newPassword
+  need(typeof password==='string'&&password===b.confirmPassword,'两次密码输入不一致')
+  need(password||current.salt&&username!==current.username,'请设置新密码或更改账号')
+  if(password){
+   need(password.trim().length>=15&&password.length<=128,'新密码请使用 15 至 128 个字符')
+   need(password!==b.currentPassword,'新密码不能与当前密码相同')
+  }
+  const salt=password?random():current.salt
+  const key=password?await passwordKey(password,salt):current.key
+  await update(s,accountKey,old=>{
+   need((old?.epoch??(env.HD_ADMIN_HASH&&digest(env.HD_ADMIN_HASH)))===user.epoch,'账号已修改，请重新登录',409)
+   return {username,key,salt,epoch:random()}
+  })
+  cookie(res,true,'',0)
+  return {ok:true}
+ }
+ if(['uploadImage','loadPage','savePage','publishPage','discardPage'].includes(kind)){
+  need(await session(s,req,true),'请登录运营后台',401)
+  if(kind==='uploadImage')return {image:await uploadImage(s,b.upload)}
+  return website(s,b)
  }
  if(['dashboard','registrations','saveProduct','review','retry','progress','invite'].includes(kind)){
-  need(await session(s,req,true),'请登录运营后台',401)
+  const operator=await session(s,req,true)
+  need(operator,'请登录运营后台',401)
   if(kind==='registrations'){
    const {blobs}=await s.list(env.HD_LOCAL==='1'?{}:{prefix:'registrations/'})
    const keys=blobs.map(x=>x.key).filter(k=>k.startsWith('registrations/'))
@@ -230,7 +351,7 @@ export async function handle(req,res){
     }
     return r
    }))
-   return {requests,total:keys.length,products:await catalogue(s,'admin'),mailReady:mailReady(),forms:env.HD_NOTIFY==='forms',sales:env.SALES_TO||''}
+   return {username:operator.username,configured:operator.configured,local:env.HD_LOCAL==='1',requests,total:keys.length,products:await catalogue(s,'admin'),mailReady:mailReady(),forms:env.HD_NOTIFY==='forms',sales:env.SALES_TO||''}
   }
   if(kind==='saveProduct')return saveProduct(s,b)
   need(/^\d{13}-[a-f0-9]{12}$/.test(b.id))

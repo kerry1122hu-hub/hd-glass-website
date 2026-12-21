@@ -1,10 +1,11 @@
 export const descriptions = {
   '': 'Source wholesale gifts, crafts and homewares from Perth for Australian gift shops, florists and distributors. Combine ranges in one trade enquiry.',
+  wishlist: 'Review the products saved on this device and choose items for a wholesale quote.',
   catalogue: 'Explore in-stock crystal gifts, handicrafts, drinkware, vases and homewares. Filter by collection and add quantities to your wholesale quote.',
   quote: 'Review your wholesale selection, adjust quantities and share your Australian delivery postcode to request pricing and freight details.',
   apply: 'Apply for a High Doh Group wholesale account as a retailer, agent or distributor. Access Australian trade pricing after business verification.',
   login: 'Sign in with an email code to see wholesale prices in Australian dollars for your approved High Doh Group trade account.',
-  about: 'Meet our Perth wholesale team and learn about our glass factory in Tengzhou, quality checks and packaging for fragile items.',
+  about: 'Meet High Doh Group, a Perth wholesaler of homewares and gifts for Australian retailers. Tour our glass factory in Tengzhou and see how we check each range.',
   terms: 'Review trade eligibility, GST, carton quantities, freight arrangements and how to report damage to fragile wholesale orders.',
   faq: 'Find answers about mixed wholesale orders, trade access, samples, sales territories and damaged glass or crystal deliveries.',
   contact: 'Contact our Perth team about wholesale availability, custom glassware, distribution opportunities or an existing quote.',
@@ -18,7 +19,7 @@ export const alt = {
 }
 export function metadata(origin,route,title,product,category,brand){
  const url=origin+'/'+route+(category?'?category='+encodeURIComponent(category):'')
- const description=product?.description||(category?'Browse wholesale '+category.toLowerCase()+' from our Perth range. Compare available styles and add quantities to a combined trade enquiry.':descriptions[route])
+ const description=category==='Elegant Jewellery'?'Contact our Perth team for wholesale jewellery styles, photos, quantities and availability for your Australian store.':product?.description||(category?'Browse wholesale '+category.toLowerCase()+' from our Perth range. Compare available styles and add quantities to a combined trade enquiry.':descriptions[route])
  const label=product?'Wholesale '+product.name:category?category+' wholesale catalogue':route==='catalogue'?'Wholesale gift catalogue':route?title:'Wholesale gifts & homewares Australia'
  const org={'@type':'Organization','@id':origin+'/#company',name:brand,legalName:'HIGH DOH GROUP PTY LTD',url:origin+'/',identifier:{'@type':'PropertyValue',propertyID:'ABN',value:'12662512174'},address:{'@type':'PostalAddress',addressLocality:'Perth',addressRegion:'WA',addressCountry:'AU'}}
  const graph=[org]
@@ -30,7 +31,7 @@ export function metadata(origin,route,title,product,category,brand){
 }
 export function discovery(route,res,origin,items,preview=true){
  const xml=route==='sitemap.xml'
- const urls=[...Object.keys(descriptions).filter(k=>!['login','quote'].includes(k)),...items.map(p=>p.sku+'.html')]
+ const urls=[...Object.keys(descriptions).filter(k=>!['login','quote','wishlist'].includes(k)),...items.map(p=>p.sku+'.html')]
  res.setHeader('Content-Type',(xml?'application/xml':'text/plain')+'; charset=utf-8')
  res.end(xml?'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+urls.map(path=>'  <url><loc>'+origin+'/'+path+'</loc></url>').join('\n')+'\n</urlset>':preview?'User-agent: *\nDisallow: /\n':'User-agent: *\nAllow: /\nSitemap: '+origin+'/sitemap.xml\n')
  return {props:{}}

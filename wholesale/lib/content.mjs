@@ -1,0 +1,49 @@
+const stories=[
+ {sku:'bubble-vases',label:'The vase collection',title:'Glass in',accent:'full bloom.',copy:'Sculptural silhouettes and soft colours for florists, gift shops and homeware stores.',cta:'Explore vases',tone:'rose'},
+ {sku:'storage-jars',label:'The pantry collection',title:'A place for',accent:'everything.',copy:'Glass jars and timber lids, ready to mix across heights and capacities.',cta:'Explore pantry storage',category:'Pantry Storage',tone:'sand'},
+ {sku:'pumpkin-teapot',label:'The tea collection',title:'Time for',accent:'a little tea.',copy:'From ribbed glass teapots to everyday cups, create a collection for the tea table.',cta:'Explore coffee & tea',tone:'aqua'}
+]
+const terms=[
+ ['Eligibility and pricing','Wholesale access is for verified businesses. Approved accounts see unit prices in Australian dollars, ex GST. We confirm applicable GST, packing and freight in your written quote.'],
+ ['Quantities and stock','Minimums and carton quantities depend on the item. Stock can change. A quote request does not reserve goods or create an order.'],
+ ['Orders and freight','Check the product codes, units per carton, delivery address and timing in your written offer. Payment arrangements and dispatch dates are agreed separately. There is no online checkout.'],
+ ['Fragile goods and returns','Inspect deliveries when safe. Keep the packaging and photograph the outer carton and affected pieces. Contact us with your order reference so we can assess the issue. Nothing here limits rights that cannot be excluded under Australian law.']]
+const faq=[
+ ['Do I need an account to browse?','You can preview products without signing in. Register your email to see the full selection, reference prices and request a quote. Wholesale prices require separate trade approval.'],
+ ['Do you work with agents?','Yes. Include your territory, sales channels and the ranges you represent in your application.'],
+ ['Can I mix styles?','List the styles and quantities you want. We will confirm available combinations and carton minimums.'],
+ ['How do I request samples or custom work?','Include a sample request, target date and preferred finish in your notes. We confirm feasibility and costs before you commit.'],
+ ['What if a glass or crystal item arrives broken?',terms[3][1]]]
+const privacy=[[ 'Information we collect','High Doh Group Pty Ltd collects the contact and business details, postcode, ABN and requests that you submit to assess trade access, prepare quotes and answer questions. Without these details we may be unable to provide those services.'],['Catalogue registration','We save your email and registration date for catalogue access. This does not subscribe you to marketing or verify trade eligibility. Catalogue access lasts 30 days on this device.'],['Storage and providers','Your browser stores quote items and login cookies. We use Netlify to store applications, enquiries and access records. These records may be processed in the United States. Hosting and email providers process data for us. We use temporary hashed identifiers for rate limiting.'],['Access, correction and complaints','Contact our Perth team to request access or correction, or to raise a privacy concern. Include the relevant email and reference. We will verify your identity, review the issue and respond by email.']]
+const steps=[["plant-glass", "Molten glass entering the forming line", "From furnace to tube", "At Shandong Houde Glass Products Co., Ltd in Tengzhou, molten glass is formed into borosilicate tubing. The team checks the tubes for bubbles and inclusions before cutting."], ["plant-form", "Glassworkers using forming equipment", "Forming and finishing", "The team cuts and polishes the tube, seals the base and checks the rim and stability. Depending on the design, additional work can include attaching a handle, narrowing a neck or forming ribs. The glass is annealed before final inspection."], ["plant-quality", "Inspection team checking glassware on the line", "Inspection before packing", "Inspectors look for cracks, trapped bubbles and visible impurities. For a custom order, send your inspection criteria with the drawing so we can agree on the checks before production."], ["plant-packing", "Glassware handled on the packing line", "Protecting fragile pieces", "The standard glassware process uses a wipe-down, bubble bags and kraft boxes. Ask for a packing sample to check protection around spouts, handles and lids. We confirm the carton dimensions and quantities for your chosen items."]]
+const copy=["High Doh Group Pty Ltd supplies independent gift shops, homeware stores, florists and distributors across Australia. Our Perth team helps wholesale buyers choose homewares and gifts that suit their customers, displays and budgets.", "A single stem in a coloured bud vase can turn a florist’s counter into a gift display. A ribbed glass teapot alongside a pair of cups gives customers an idea for a housewarming present.", "We look to international design trends and the Australian seasons as we expand our range. We choose pieces for their finish, everyday usefulness and value, so you can try something fresh alongside the lines your regulars come back for.", "Tell us about your customers, your target price and when you need stock. We can help you compare styles, check carton quantities and put together one quote for several collections, including delivery to your postcode.", "We make glassware at our own factory in Tengzhou, Shandong, China. For custom glass pieces, our Perth team works directly with the factory on dimensions, finishes and protective packaging.", "{text}", "Our factory works with glass tubing and finished glassware in 30,000 m² of production space. For screen printing, water transfer decoration or a custom shape, share the dimensions, intended use, quantities and destination with our Perth team."]
+const articleRows=rows=>rows.map(([title,body],i)=>({id:'row'+i,title,body}))
+const intro=(title,body='')=>({id:'intro',title,body,image:'',alt:''})
+export const sections={
+ about:[
+ {id:'lead',label:'About High Doh Group',title:'Wholesale homewares & gifts for Australian stores',body:copy[0],image:'bubble-vases-1.webp',alt:'Pastel glass vases with flowers',cta:'Explore the range',link:'/catalogue',location:'Perth, WA',market:'Australia',factory:'Tengzhou, China'},
+ {id:'style',title:'Give your shop its own look',body:copy[1]+'\n\n'+copy[2],image:'pumpkin-teapot-1.webp',alt:'Ribbed glass teapot for a gift display',layout:'left'},
+ {id:'team',title:'Plan your range with our Perth team',body:copy[3],image:'product-storage-jars.webp',alt:'Glass pantry jars with timber lids',layout:'right',cta:'Contact our team',link:'/contact'},
+ {id:'tour',title:'Inside our glass factory',body:copy[4],image:'plant-tour.webp',caption:'Factory tour · 1 min 40 sec · Original audio with an English scene guide'},
+ ...steps.map(([file,alt,title,body])=>({id:file,title,body,image:file+'.webp',alt})),
+ {id:'custom',title:'Custom glassware',body:copy[6],cta:'Discuss a production run',link:'/contact'},
+ {id:'join',title:'Stock High Doh in your store',body:'Apply for a trade account to see wholesale pricing and plan your first order with our Perth team.',cta:'Apply for wholesale',link:'/apply'}],
+ home:[
+ ...stories.map(({sku,label,title,accent,copy,cta})=>({id:sku,label,title,accent,body:copy,cta,image:'',alt:'',link:'/catalogue?category='+encodeURIComponent(stories.find(x=>x.sku===sku).category||'Vases')})),
+ {id:'shelves',newTitle:'New arrivals',picks:'Our picks',categories:'Shop by category'},
+ {id:'partner',label:'High Doh Group · Perth',title:'For your shelves.',body:'Choose products across collections and request a single quote. Our Perth team can help with quantities, packaging and delivery for your store or distribution network.',image:'product-storage-jars.webp',alt:'A coffee display with glass storage jars and natural wood lids',cta:'Apply for wholesale',link:'/apply'}],
+ global:[
+ {id:'top',label:'Perth, Western Australia',title:'Wholesale only　 ·　 Apply for a trade account',cta:'Contact us',image:'',alt:'High Doh Group'},
+ {id:'menu1',image:'bubble-vases-1.webp',alt:'Colourful vases',title:'Explore vases',link:'/catalogue?category=Vases'},
+ {id:'menu2',image:'product-storage-jars.webp',alt:'Storage jars',title:'Pantry storage',link:'/catalogue?category=Pantry%20Storage'},
+ {id:'footer',title:'Wholesale gifts & homewares',label:'Perth, Western Australia',body:'High Doh Group Pty Ltd　 ·　 ABN 12 662 512 174'},
+ {id:'packing',image:'plant-cartons.webp',alt:'Cartons in our glassware warehouse'}],
+ covers:['Vases','Elegant Jewellery','Pantry Storage','Cups & Drinkware','Coffee & Tea','Kitchenware','Home Fragrance'].map(id=>({id,image:'',alt:id})),
+ catalogue:[intro('Catalogue'),{id:'jewellery',title:'Jewellery for your store',body:'Tell our Perth team which styles, quantities and price points suit your customers. Ask us for photos, wholesale options and current availability.',image:'',alt:'Pendant illustration',cta:'Enquire about jewellery',link:'/contact'}],
+ contact:[intro('Contact us','Perth, Western Australia · Use the form below to reach our wholesale team.')],
+ apply:[intro('Wholesale application','For gift shops, florists, homeware stores, agents, distributors, wedding suppliers and corporate buyers. We review each business before enabling wholesale prices.')],
+ login:[intro('Trade login')],wishlist:[intro('Wishlist')],quote:[intro('Quote list')],
+ terms:[intro('Wholesale terms'),...articleRows(terms)],faq:[intro('FAQ'),...articleRows(faq)],privacy:[intro('Privacy policy'),...articleRows(privacy)]
+}
+export const slideDefaults=stories
+export const pageLabels={about:'关于我们',home:'首页与轮播',global:'页头、菜单、页脚及包装图',covers:'首页分类封面',catalogue:'产品目录与首饰',contact:'联系我们',apply:'批发申请',login:'登录',wishlist:'收藏',quote:'询价单',terms:'批发条款',faq:'常见问题',privacy:'隐私政策'}

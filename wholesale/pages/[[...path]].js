@@ -1,5 +1,9 @@
+import {responsive} from '../lib/responsive'
+import {collections} from '../lib/collections'
+import {Home,ShopHeader,ShopFooter,Catalogue,Icon,Dialog} from '../lib/Shop'
 import {metadata,alt,discovery} from '../lib/seo'
 import dimensions from '../lib/dimensions.json'
+import {getContent} from '../lib/operations.mjs'
 import Factory from '../lib/Factory'
 import SizePage from '../lib/SizePage'
 import {quoteItems} from '../lib/variants'
@@ -7,27 +11,30 @@ import Head from 'next/head'
 import {useEffect,useState} from 'react'
 import {catalogue,reader,session,store,siteOrigin,officialOrigin} from '../lib/operations.mjs'
 const brand='High Doh Group Pty Ltd'
-const pages={'':'Home',catalogue:'Catalogue',quote:'Quote list',apply:'Wholesale application',login:'Trade login',about:'About us',terms:'Wholesale terms',faq:'FAQ',contact:'Contact us',privacy:'Privacy policy'}
+const pages={'':'Home',catalogue:'Catalogue',wishlist:'Wishlist',quote:'Quote list',apply:'Wholesale application',login:'Trade login',about:'About us',terms:'Wholesale terms',faq:'FAQ',contact:'Contact us',privacy:'Privacy policy'}
 export async function getServerSideProps({req,res,query,params}){
  res.setHeader('Cache-Control','private, no-store, max-age=0')
  const route=(params.path||[]).join('/')
  const origin=siteOrigin(req)
  const preview=origin!==officialOrigin
- const noindex=preview||['login','quote'].includes(route)
+ const noindex=query.draft!==undefined||preview||['login','quote','wishlist'].includes(route)||!!query.q
  if(noindex)res.setHeader('X-Robots-Tag','noindex, nofollow')
  const s=store()
  const buyer=await session(s,req)
  const email=buyer?.email||await reader(s,req)
  const approved=!!buyer
- const items=await catalogue(s,approved?'buyer':email?'reader':'guest')
+ const draft=typeof query.draft==='string'&&query.draft&&await session(s,req,true)?query.draft:''
+ const productPreview=draft==='product'&&route.endsWith('.html')
+ const items=await catalogue(s,approved?'buyer':email||productPreview?'reader':'guest',productPreview?route:'')
  if(['robots.txt','sitemap.xml'].includes(route))return discovery(route,res,origin,items,preview)
  if(route.startsWith('range-')){
   const cat=items.find(p=>'range-'+p.category.toLowerCase().replace(/[^a-z0-9]+/g,'-')===route.replace(/\.html$/,''))?.category
   if(cat)return {redirect:{destination:'/catalogue?category='+encodeURIComponent(cat),permanent:false}}
  }
- const category=route==='catalogue'&&items.some(p=>p.category===query.category)?query.category:''
+ const category=route==='catalogue'&&collections(items).includes(query.category)?query.category:''
  if(!Object.hasOwn(pages,route)&&!items.some(p=>p.sku+'.html'===route))return {notFound:true}
- return {props:{route,email,approved,items,origin,category,address:'',preview,noindex,automatic:!!(process.env.MAIL_FROM&&process.env.SALES_TO&&(process.env.RESEND_API_KEY||process.env.SMTP_HOST&&process.env.SMTP_USER&&process.env.SMTP_PASS))}}
+ const {global,blocks,covers}=await getContent(s,route||'home',draft)
+ return {props:{global,blocks,covers,draft,search:route==='catalogue'&&typeof query.q==='string'?query.q.slice(0,100):'',route,email,approved,items,origin,category,address:'',preview,noindex,automatic:!!(process.env.MAIL_FROM&&process.env.SALES_TO&&(process.env.RESEND_API_KEY||process.env.SMTP_HOST&&process.env.SMTP_USER&&process.env.SMTP_PASS))}}
 }
 const key='highdoh.quote.v1'
 async function post(body){
@@ -88,25 +95,34 @@ function Request({automatic,kind,email,items,clear}){
  <button type="submit" disabled={busy||kind==='quote'&&!items.length}>{busy?'Please wait…':auth?code||usePassword?'Log in':(automatic?'Email a login code':'Continue'):contact?'Send message':kind==='quote'?'Submit quote request':'Apply for trade access'}</button>
  <div role="status" className="wide">{message}</div></form>
 }
-const terms=[
- ['Eligibility and pricing','Wholesale access is for verified businesses. Approved accounts see unit prices in Australian dollars, ex GST. We confirm applicable GST, packing and freight in your written quote.'],
- ['Quantities and stock','Minimums and carton quantities depend on the item. Stock can change. A quote request does not reserve goods or create an order.'],
- ['Orders and freight','Check the product codes, units per carton, delivery address and timing in your written offer. Payment arrangements and dispatch dates are agreed separately. There is no online checkout.'],
- ['Fragile goods and returns','Inspect deliveries when safe. Keep the packaging and photograph the outer carton and affected pieces. Contact us with your order reference so we can assess the issue. Nothing here limits rights that cannot be excluded under Australian law.']]
-const faq=[
- ['Do I need an account to browse?','You can preview products without signing in. Register your email to see the full selection, reference prices and request a quote. Wholesale prices require separate trade approval.'],
- ['Do you work with agents?','Yes. Include your territory, sales channels and the ranges you represent in your application.'],
- ['Can I mix styles?','List the styles and quantities you want. We will confirm available combinations and carton minimums.'],
- ['How do I request samples or custom work?','Include a sample request, target date and preferred finish in your notes. We confirm feasibility and costs before you commit.'],
- ['What if a glass or crystal item arrives broken?',terms[3][1]]]
 function Article({rows}){return rows.map(([h,t])=><article key={h}><h3>{h}</h3><p>{t}</p></article>)}
 function Picture({p,priority=false}){
- return p.image?<img src={'/images/'+p.image} alt={alt[p.sku]||p.name} {...dimensions[p.image]} loading={priority?"eager":"lazy"} fetchPriority={priority?"high":"auto"}/>:<div className={'art '+p.sku} aria-hidden="true"><svg viewBox="0 0 100 100" fill="none" stroke="currentColor" strokeWidth="1.4">{p.sku==='crystal-gifts'?<path d="M8 37L27 15H73L92 37L50 86Z M8 37H92M27 15L36 37L50 86L64 37L73 15M36 37L50 15L64 37"/>:p.sku==='gifts'?<path d="M18 42H82V84H18ZM13 30H87V42H13ZM44 30V84M56 30V84M50 30C5 30 28 -10 50 30C95 30 72 -10 50 30"/>:p.sku==='handicrafts'?Array.from({length:10},(_,i)=><ellipse key={i} cx="50" cy="30" rx="10" ry="21" transform={'rotate('+i*36+' 50 50)'}/>):<path d="M10 48L50 12L90 48M21 38V85H79V38M38 85V60A12 12 0 0 1 62 60V85"/>}</svg></div>
+ return p.image?<img src={'/images/'+p.image} {...responsive(p.image,'(max-width: 760px) 50vw, 32vw')} alt={alt[p.sku]||p.name} {...dimensions[p.image]} loading={priority?"eager":"lazy"} fetchPriority={priority?"high":"auto"}/>:<div className={'art '+p.sku} aria-hidden="true"><svg viewBox="0 0 100 100" fill="none" stroke="currentColor" strokeWidth="1.4">{p.sku==='crystal-gifts'?<path d="M8 37L27 15H73L92 37L50 86Z M8 37H92M27 15L36 37L50 86L64 37L73 15M36 37L50 15L64 37"/>:p.sku==='gifts'?<path d="M18 42H82V84H18ZM13 30H87V42H13ZM44 30V84M56 30V84M50 30C5 30 28 -10 50 30C95 30 72 -10 50 30"/>:p.sku==='handicrafts'?Array.from({length:10},(_,i)=><ellipse key={i} cx="50" cy="30" rx="10" ry="21" transform={'rotate('+i*36+' 50 50)'}/>):<path d="M10 48L50 12L90 48M21 38V85H79V38M38 85V60A12 12 0 0 1 62 60V85"/>}</svg></div>
 }
-export default function Site({route,items,email,approved,origin,category,address,preview,noindex,automatic}){
+export default function Site({global,blocks,covers,draft,search,route,items,email,approved,origin,category,address,preview,noindex,automatic}){
  const choices=quoteItems(items)
+ const [saved,setSaved]=useState([]),[recent,remember]=useState([]),[quick,view]=useState(null),[zoom,enlarge]=useState(null)
+ const wishlistKey='hd.wishlist.v1',recentKey='hd.recent.v1'
+ const logout=async()=>{await post({kind:'logout'});location.replace('/')}
+ function toggle(p){
+  const next=saved.includes(p.sku)?saved.filter(s=>s!==p.sku):[p.sku,...saved]
+  setSaved(next)
+  try{localStorage.setItem(wishlistKey,JSON.stringify(next))}catch{setNotice('Allow browser storage to save your wishlist.')}
+ }
+ function heart(p){
+  const active=saved.includes(p.sku)
+  return <button className="ic heart" aria-label={(active?'Remove from wishlist: ':'Save to wishlist: ')+p.name} aria-pressed={active} onClick={()=>toggle(p)}><Icon name="heart" fill={active}/></button>
+ }
+ const resolve=ids=>ids.map(id=>items.find(p=>p.sku===id)).filter(Boolean)
  const [cart,setCart]=useState({}),[notice,setNotice]=useState(''),[ready,setReady]=useState(false)
  useEffect(()=>{
+ try{
+  const ids=k=>resolve(JSON.parse(localStorage.getItem(k)||'[]')).map(p=>p.sku)
+  setSaved(ids(wishlistKey))
+  const previous=ids(recentKey).filter(id=>id!==product?.sku).slice(0,4)
+  remember(previous)
+  if(product)localStorage.setItem(recentKey,JSON.stringify([product.sku,...previous]))
+ }catch{}
  try{const stored=JSON.parse(localStorage.getItem(key)||'{}');setCart(Object.fromEntries(choices.filter(p=>Number.isInteger(stored[p.sku])&&stored[p.sku]>0).map(p=>[p.sku,stored[p.sku]])))}catch{}
  setReady(true)
  const refresh=e=>{if(e.persisted)location.reload()}
@@ -115,7 +131,7 @@ export default function Site({route,items,email,approved,origin,category,address
  const product=items.find(p=>p.sku+'.html'===route)
  const home=route==='',title=product?.name||pages[route]
  const selected=choices.filter(p=>cart[p.sku]!=null)
- const cats=[...new Set(items.map(p=>p.category))]
+ const cats=collections(items)
  function save(next){setCart(next);try{localStorage.setItem(key,JSON.stringify(next))}catch{setNotice('Allow browser storage to keep your quote list across pages.')}}
  function price(p){
   if(!email)return null
@@ -131,11 +147,13 @@ export default function Site({route,items,email,approved,origin,category,address
    {approved?<strong>Wholesale · {rates.length?display(rates):'Price on request'}</strong>:<a href="/login">Login to see wholesale price</a>}
   </div>
  }
+ const related=product?items.filter(p=>p.category===product.category&&p.sku!==product.sku).slice(0,4):[]
  function grid(list){return <div className="grid">{list.map(p=><div key={p.sku} className="tile">
-  <a className="card" href={'/'+p.sku+'.html'}><Picture p={p} priority={!home&&p===list[0]}/><h3>{p.name} <span>↗</span></h3></a>
-  <small>{p.category} · {p.count>1?p.count+' options':p.type==='range'?'Collection':'Product'}</small>
+  <a className="card" href={'/'+p.sku+'.html'}><Picture p={p} priority={!home&&p===list[0]}/><h3>{p.name}</h3></a>
+  {heart(p)}
+  <small>{p.category} · {p.count>1?p.count+' options':p.type==='range'?'Collection':'In stock'}</small>
   {price(p)}
-  <a className="btn sizeLink" href={'/'+p.sku+'.html'}>View details ↗</a>
+  <button type="button" className="previewLink" onClick={()=>view(p)}><Icon name="plus"/> Quick view</button>
  </div>)}</div>}
  const seo=metadata(origin,route,title,product,category,brand)
  return <><Head>
@@ -145,28 +163,38 @@ export default function Site({route,items,email,approved,origin,category,address
  <link rel="canonical" href={seo.url}/>
  <script type="application/ld+json" dangerouslySetInnerHTML={{__html:seo.json}}/>
  </Head>
- <div className="bar">{'Perth, Western Australia · Trade only'+(preview?' · Live enquiries':'')}</div>
- <header><a className="logo" href="/">High Doh Group <b>Pty Ltd</b></a><nav><a href="/catalogue">Catalogue</a><a href="/about">About</a><a href="/apply">Trade account</a>{email&&!approved&&<a href="/login">Trade login</a>}{email?<button className="plain" onClick={async()=>{await post({kind:'logout'});location.replace('/')}}>Log out</button>:<a href="/login">Login</a>}</nav><a className="btn" href="/quote">Quote list ({selected.length})</a></header>
+ <div className="storefront">
+ {draft&&<div className="draftFlag">{draft==='product'?'管理员详情预览 · 完整规格':'草稿预览 · 未发布'}</div>}
+ <ShopHeader {...{global,items,cats,email,approved,logout,saved,selected,cart,save}}/>
  <main>
- {home?<><div className="hero"><img className="heroPhoto" fetchPriority="high" src="/images/product-storage-jars.webp" alt={alt["storage-jars"]} width="1024" height="1024"/><div><small>Australian wholesale · Perth, WA</small><h1>Gifts, crafts &amp;<br/><i>everyday living.</i></h1><p>Stock your gift shop or build a range for your retail partners. Mix crystal gifts, handcrafted pieces and home essentials in one wholesale quote.</p><a className="btn" href="/catalogue">Browse in-stock ranges　↗</a><a className="link" href="/apply">Apply for access</a></div></div>
- <section id="range"><small>For gift shops, agents &amp; distributors</small><h2>Find your range</h2>{grid(['square-pantry-jars','bubble-vases','pumpkin-teapot','cork-diffusers','petal-cup','acacia-coffee-jars'].map(s=>items.find(p=>p.sku===s)).filter(Boolean))}<a className="btn" href="/catalogue">See the full catalogue ↗</a></section>
- <section id="custom"><small>Trade services</small><h2>From Perth to your shop</h2><p>Planning a seasonal display, wedding or corporate gift order? Tell us the quantity, delivery postcode and date. For custom glassware, include your design requirements.</p><a className="btn" href="/contact">Contact our team ↗</a></section>
- <section id="factory" className="split"><img loading="lazy" src="/images/plant-form.webp" {...dimensions["plant-form.webp"]} alt="Glass forming at our factory in China"/><div><small>Behind the range</small><h2>Our own glassworks</h2><p>Five years in Australian retail inform how we select gifts for local shops. Our glassware range draws on our own factory in China.</p><a href="/about#tour">Watch the factory tour ↗</a></div></section></>:product?<SizePage {...{product,approved,cart,save,ready,setNotice}} registered={!!email} gate={<Registration/>} fallback={<Picture p={product} priority/>}/>:
- <section className={route==='catalogue'?'':'inner'}><small>High Doh Group Pty Ltd　/　Australia</small><h1>{category||title}</h1>
- {route==='catalogue'&&<><div className="filters">{['',...cats].map(c=><a key={c} aria-current={category===c?'page':undefined} href={c?'/catalogue?category='+encodeURIComponent(c):'/catalogue'}>{c||'All ranges'}</a>)}</div>{grid(items.filter(p=>!cats.includes(category)||p.category===category))}</>}
+ {home?<Home {...{blocks,covers,items,grid,cats}}/>:product?<><SizePage preview={draft==='product'} packing={global[4]} {...{product,approved,cart,save,ready,setNotice,enlarge}} heart={heart(product)} registered={!!email||draft==='product'} gate={<Registration/>} fallback={<Picture p={product} priority/>}/>
+ {related.length>0&&<section className="recommend"><h2>You may also like</h2>{grid(related)}</section>}
+ {recent.length>0&&<section className="recommend"><h2>Recently viewed</h2>{grid(resolve(recent))}</section>}</>:
+ route==='about'?<Factory blocks={blocks}/>:<section className={['catalogue','wishlist'].includes(route)?'listing':'inner'}><small>High Doh Group　/　Wholesale</small><h1>{category||blocks[0]?.title||title}</h1>
+ {blocks[0]?.image&&<img className="contentBanner" src={'/images/'+blocks[0].image} {...responsive(blocks[0].image,'100vw')} alt={blocks[0].alt}/>}
+ {blocks[0]?.body&&<p style={{whiteSpace:'pre-line'}}>{blocks[0].body}</p>}
+ {route==='catalogue'&&<Catalogue jewel={blocks[1]} cover={covers.find(x=>x.id===category)} {...{items,category,cats,grid,search,approved}} registered={!!email}/>}
+ {route==='wishlist'&&<><p>Saved in this browser. Open a product to choose quantities for your quote.</p>{saved.length?grid(resolve(saved)):<a className="btn" href="/catalogue">Browse products →</a>}</>}
  {route==='quote'&&<><p>Enter quantities in units. For a collection, enter the total and describe your preferred mix below. Freight and GST are confirmed separately.</p>
  {selected.map(p=><article className="row" key={p.sku}><div><a href={'/'+(p.parent||p.sku)+'.html'}>{p.name}</a><br/>{price(p)}</div><label>Units<input type="number" min="1" max="99999" value={cart[p.sku]} onChange={e=>save({...cart,[p.sku]:e.target.value===''?'':Number(e.target.value)})}/></label><button className="plain" onClick={()=>{const next={...cart};delete next[p.sku];save(next)}}>Remove</button></article>)}
  {!selected.length&&ready&&<p><a href="/catalogue">Browse the catalogue</a></p>}
  {!email?<Registration/>:<Request kind="quote" email={email} items={selected.map(p=>({sku:p.sku,qty:cart[p.sku]}))} clear={()=>save({})}/>}</>}
- {route==='apply'&&<><p>For gift shops, florists, homeware stores, agents, distributors, wedding suppliers and corporate buyers. We review each business before enabling wholesale prices.</p>{!email?<Registration/>:<Request kind="application" email={email}/>}</>}
+ {route==='apply'&&<>{!email?<Registration/>:<Request kind="application" email={email}/>}</>}
  {route==='login'&&<><p>{automatic?'Approved buyers can sign in with a single-use email code.':'Approved buyers can request a single-use access code from our Perth team. Choose access code below for your first sign-in.'} <a href="/apply">Apply for an account</a></p><Request automatic={automatic} kind="login"/></>}
- {route==='contact'&&<><p>Perth, Western Australia · {address||'Use the form below to reach our wholesale team.'}</p><Request kind="contact" email={email}/></>}
- {route==='about'&&<Factory/>}
- {route==='terms'&&<Article rows={terms}/>}
- {route==='faq'&&<Article rows={faq}/>}
- {route==='privacy'&&<><Article rows={[[ 'Information we collect','High Doh Group Pty Ltd collects the contact and business details, postcode, ABN and requests that you submit to assess trade access, prepare quotes and answer questions. Without these details we may be unable to provide those services.'],['Catalogue registration','We save your email and registration date for catalogue access. This does not subscribe you to marketing or verify trade eligibility. Catalogue access lasts 30 days on this device.'],['Storage and providers','Your browser stores quote items and login cookies. We use Netlify to store applications, enquiries and access records. These records may be processed in the United States. Hosting and email providers process data for us. We use temporary hashed identifiers for rate limiting.'],['Access, correction and complaints','Contact our Perth team to request access or correction, or to raise a privacy concern. Include the relevant email and reference. We will verify your identity, review the issue and respond by email.']]}/><a href="/contact">Contact our privacy team</a></>}
+ {route==='contact'&&<><Request kind="contact" email={email}/></>}
+ {['terms','faq','privacy'].includes(route)&&<Article rows={blocks.slice(1).map(x=>[x.title,x.body])}/>}
+ {route==='privacy'&&<a href="/contact">Contact our privacy team</a>}
  </section>}
  </main>
  {notice&&<div className="toast" role="status">{notice} <a href="/quote">View quote →</a> <button onClick={()=>setNotice('')} aria-label="Dismiss">×</button></div>}
- <footer><div>{brand}<br/>ABN 12 662 512 174 · Perth, WA</div><div>{email&&<button className="plain" onClick={async()=>{await post({kind:'logout'});location.reload()}}>Log out</button>}{['catalogue','login','apply','about','terms','faq','contact','privacy'].map(k=><a key={k} href={'/'+k}>{pages[k]}</a>)}</div></footer></>
+ <ShopFooter {...{global,email,logout}}/>
+ {quick&&<Dialog title={quick.name} close={()=>view(null)} styleName="peek">
+ <div className="quickArt"><Picture p={quick} priority/></div>
+ <div><small>{quick.category}</small><h2>{quick.name}</h2><p>{quick.description}</p>
+ <small>SKU · {quick.sku}</small>
+ <div className="quickSpecs">{quick.options.slice(0,4).map(o=><span key={o.sku}>{[o.spec,o.model,o.colour].filter(Boolean).join(' · ')||'Standard'}</span>)}{quick.count>Math.min(quick.options.length,4)&&<span>+ {quick.count-Math.min(quick.options.length,4)} more</span>}</div>
+ {price(quick)}
+ <div className="quickActions"><a className="btn" href={'/'+quick.sku+'.html'}>View details <Icon name="next"/></a>{heart(quick)}</div></div></Dialog>}
+ {zoom&&<Dialog title={zoom.text} close={()=>enlarge(null)} styleName="zoom"><img src={'/images/'+zoom.src} alt={zoom.text}/></Dialog>}
+ </div></>
 }

@@ -1,5 +1,5 @@
 import {handle} from '../../lib/operations.mjs'
-export const config={api:{bodyParser:{sizeLimit:'1500kb'}}}
+export const config={api:{bodyParser:{sizeLimit:'5mb'}}}
 export default async function handler(req,res){
  res.setHeader('Cache-Control','private, no-store')
  try{res.json(await handle(req,res))}
