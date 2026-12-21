@@ -28,10 +28,10 @@ export function metadata(origin,route,title,product,category,brand){
  }
  return {title:label+' | '+brand,description,url,json:JSON.stringify({'@context':'https://schema.org','@graph':graph}).replace(/</g,'\\u003c')}
 }
-export function discovery(route,res,origin,items){
+export function discovery(route,res,origin,items,preview=true){
  const xml=route==='sitemap.xml'
- const urls=[...Object.keys(descriptions),...items.map(p=>p.sku+'.html')]
+ const urls=[...Object.keys(descriptions).filter(k=>!['login','quote'].includes(k)),...items.map(p=>p.sku+'.html')]
  res.setHeader('Content-Type',(xml?'application/xml':'text/plain')+'; charset=utf-8')
- res.end(xml?'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+urls.map(path=>'  <url><loc>'+origin+'/'+path+'</loc></url>').join('\n')+'\n</urlset>':'User-agent: *\nDisallow: /\n')
+ res.end(xml?'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+urls.map(path=>'  <url><loc>'+origin+'/'+path+'</loc></url>').join('\n')+'\n</urlset>':preview?'User-agent: *\nDisallow: /\n':'User-agent: *\nAllow: /\nSitemap: '+origin+'/sitemap.xml\n')
  return {props:{}}
 }

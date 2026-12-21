@@ -5,25 +5,27 @@ import SizePage from '../lib/SizePage'
 import {quoteItems} from '../lib/variants'
 import Head from 'next/head'
 import {useEffect,useState} from 'react'
-import {catalogue,session,store,origin as baseURL} from '../lib/operations.mjs'
+import {catalogue,session,store,siteOrigin,officialOrigin} from '../lib/operations.mjs'
 const brand='High Doh Group Pty Ltd'
 const pages={'':'Home',catalogue:'Catalogue',quote:'Quote list',apply:'Wholesale application',login:'Trade login',about:'About us',terms:'Wholesale terms',faq:'FAQ',contact:'Contact us',privacy:'Privacy policy'}
 export async function getServerSideProps({req,res,query,params}){
  res.setHeader('Cache-Control','private, no-store, max-age=0')
- res.setHeader('X-Robots-Tag','noindex, nofollow')
  const route=(params.path||[]).join('/')
- const origin=baseURL()
+ const origin=siteOrigin(req)
+ const preview=origin!==officialOrigin
+ const noindex=preview||['login','quote'].includes(route)
+ if(noindex)res.setHeader('X-Robots-Tag','noindex, nofollow')
  const s=store()
  const buyer=await session(s,req)
  const email=buyer?.email||null,items=await catalogue(s,email?'buyer':'guest')
- if(['robots.txt','sitemap.xml'].includes(route))return discovery(route,res,origin,items)
+ if(['robots.txt','sitemap.xml'].includes(route))return discovery(route,res,origin,items,preview)
  if(route.startsWith('range-')){
   const cat=items.find(p=>'range-'+p.category.toLowerCase().replace(/[^a-z0-9]+/g,'-')===route.replace(/\.html$/,''))?.category
   if(cat)return {redirect:{destination:'/catalogue?category='+encodeURIComponent(cat),permanent:false}}
  }
  const category=route==='catalogue'&&items.some(p=>p.category===query.category)?query.category:''
  if(!Object.hasOwn(pages,route)&&!items.some(p=>p.sku+'.html'===route))return {notFound:true}
- return {props:{route,email,items,origin,category,address:'',preview:true,automatic:!!(process.env.MAIL_FROM&&process.env.SALES_TO&&(process.env.RESEND_API_KEY||process.env.SMTP_HOST&&process.env.SMTP_USER&&process.env.SMTP_PASS))}}
+ return {props:{route,email,items,origin,category,address:'',preview,noindex,automatic:!!(process.env.MAIL_FROM&&process.env.SALES_TO&&(process.env.RESEND_API_KEY||process.env.SMTP_HOST&&process.env.SMTP_USER&&process.env.SMTP_PASS))}}
 }
 const key='highdoh.quote.v1'
 const money=p=>p.price?'AUD $'+p.price+' ex GST':'Price on request'
@@ -78,7 +80,7 @@ function Article({rows}){return rows.map(([h,t])=><article key={h}><h3>{h}</h3><
 function Picture({p,priority=false}){
  return p.image?<img src={'/images/'+p.image} alt={alt[p.sku]||p.name} {...dimensions[p.image]} loading={priority?"eager":"lazy"} fetchPriority={priority?"high":"auto"}/>:<div className={'art '+p.sku} aria-hidden="true"><svg viewBox="0 0 100 100" fill="none" stroke="currentColor" strokeWidth="1.4">{p.sku==='crystal-gifts'?<path d="M8 37L27 15H73L92 37L50 86Z M8 37H92M27 15L36 37L50 86L64 37L73 15M36 37L50 15L64 37"/>:p.sku==='gifts'?<path d="M18 42H82V84H18ZM13 30H87V42H13ZM44 30V84M56 30V84M50 30C5 30 28 -10 50 30C95 30 72 -10 50 30"/>:p.sku==='handicrafts'?Array.from({length:10},(_,i)=><ellipse key={i} cx="50" cy="30" rx="10" ry="21" transform={'rotate('+i*36+' 50 50)'}/>):<path d="M10 48L50 12L90 48M21 38V85H79V38M38 85V60A12 12 0 0 1 62 60V85"/>}</svg></div>
 }
-export default function Site({route,items,email,origin,category,address,preview,automatic}){
+export default function Site({route,items,email,origin,category,address,preview,noindex,automatic}){
  const choices=quoteItems(items)
  const [cart,setCart]=useState({}),[notice,setNotice]=useState(''),[ready,setReady]=useState(false)
  useEffect(()=>{
@@ -97,7 +99,7 @@ export default function Site({route,items,email,origin,category,address,preview,
  function grid(list){return <div className="grid">{list.map(p=><div key={p.sku} className="tile"><a className="card" href={'/'+p.sku+'.html'}><Picture p={p} priority={!home&&p===list[0]}/><h3>{p.name} <span>↗</span></h3></a><small>{p.sizes?p.category:'In stock'} · {p.type==='range'?'Collection':'Product'}</small><div>{price(p)}</div>{p.sizes?<a className="btn sizeLink" href={'/'+p.sku+'.html'}>{p.sizes.includes('|')?'Choose options':'View details'} ↗</a>:<button disabled={!ready} onClick={()=>add(p)}>+ Add to quote</button>}</div>)}</div>}
  const seo=metadata(origin,route,title,product,category,brand)
  return <><Head>
- {preview&&<meta name="robots" content="noindex,nofollow"/>}
+ {noindex&&<meta name="robots" content="noindex,nofollow"/>}
  <title>{seo.title}</title>
  <meta name="description" content={seo.description}/>
  <link rel="canonical" href={seo.url}/>

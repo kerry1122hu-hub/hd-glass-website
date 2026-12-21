@@ -24,6 +24,23 @@ const page=async(cookie='')=>{const r=await fetch(url+'/catalogue',{headers:{coo
 try{
  for(let i=0;i<100;i++){try{if((await fetch(url+'/admin')).ok)break}catch{}await new Promise(resolve=>setTimeout(resolve,100))}
  await post('dashboard',{},'',401)
+ const http=await import('node:http')
+ const live=(path,headers={},body)=>new Promise((resolve,reject)=>{
+  const req=http.request(url+path,{method:body?'POST':'GET',headers:{host:'en.houde-glass.com',...headers}},r=>{
+   let data='';r.on('data',x=>data+=x);r.on('end',()=>resolve({data,status:r.statusCode,headers:r.headers}))
+  });req.on('error',reject);req.end(body)
+ })
+ const host='https://en.houde-glass.com'
+ const front=await live('/catalogue')
+ assert.equal(front.status,200)
+ assert(!front.headers['x-robots-tag']&&!front.data.includes('content="noindex'))
+ assert(front.data.includes('href="'+host+'/catalogue"'))
+ assert((await live('/robots.txt')).data.includes('Allow: /'))
+ assert((await live('/sitemap.xml')).data.includes(host+'/catalogue</loc>'))
+ assert((await (await fetch(url+'/robots.txt')).text()).includes('Disallow: /'))
+ const submit=origin=>live('/api/trade',{origin,'Content-Type':'application/json'},'{"kind":"dashboard"}')
+ assert.equal((await submit(host)).status,401)
+ assert.equal((await submit(url)).status,403)
  await post('adminLogin',{password})
  const {products}=await dash()
  assert.equal(products.length,45)

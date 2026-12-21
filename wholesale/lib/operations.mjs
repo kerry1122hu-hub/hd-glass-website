@@ -14,6 +14,10 @@ async function passwordKey(password,salt){
 export const digest=x=>createHash('sha256').update(x).digest('hex')
 const random=()=>randomBytes(24).toString('hex')
 export const origin=()=>env.HD_LOCAL==='1'?'http://127.0.0.1:3381':env.SITE_URL||'https://bucolic-fudge-71bb54.netlify.app'
+export const officialOrigin='https://en.houde-glass.com'
+export function siteOrigin(req){
+ return req.headers.host?.toLowerCase()==='en.houde-glass.com'?officialOrigin:origin()
+}
 export function store(){
  const local=env.HD_LOCAL==='1'?{siteID:'local',apiURL:'http://127.0.0.1:3382',token:env.HD_LOCAL_TOKEN}:{}
  return getStore({name:'hd-operations-v1',consistency:'strong',...local})
@@ -145,7 +149,7 @@ async function saveProduct(s,b){
 }
 export async function handle(req,res){
  const s=store(),b=req.body||{},kind=b.kind
- need(req.method==='POST'&&req.headers.origin===origin()&&req.headers['content-type']?.split(';')[0]==='application/json','Invalid request.',403)
+ need(req.method==='POST'&&req.headers.origin===siteOrigin(req)&&req.headers['content-type']?.split(';')[0]==='application/json','Invalid request.',403)
  const ip=req.headers['x-nf-client-connection-ip']||req.socket.remoteAddress||'local'
  if(kind==='logout'||kind==='adminLogout'){
   const a=kind==='adminLogout'
