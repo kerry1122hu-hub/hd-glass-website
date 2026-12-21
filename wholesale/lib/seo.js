@@ -31,7 +31,9 @@ export function metadata(origin,route,title,product,category,brand){
 }
 export function discovery(route,res,origin,items,preview=true){
  const xml=route==='sitemap.xml'
- const urls=[...Object.keys(descriptions).filter(k=>!['login','quote','wishlist'].includes(k)),...items.map(p=>p.sku+'.html')]
+ const categories=new Set(items.map(p=>p.category).filter(Boolean))
+ if(items.some(p=>p.isNew))categories.add('New Arrivals')
+ const urls=[...Object.keys(descriptions).filter(k=>!['login','quote','wishlist'].includes(k)),...Array.from(categories,c=>'catalogue?category='+encodeURIComponent(c)),...items.map(p=>p.sku+'.html')]
  res.setHeader('Content-Type',(xml?'application/xml':'text/plain')+'; charset=utf-8')
  res.end(xml?'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+urls.map(path=>'  <url><loc>'+origin+'/'+path+'</loc></url>').join('\n')+'\n</urlset>':preview?'User-agent: *\nDisallow: /\n':'User-agent: *\nAllow: /\nSitemap: '+origin+'/sitemap.xml\n')
  return {props:{}}
