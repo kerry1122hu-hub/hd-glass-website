@@ -9,3 +9,52 @@
 
 [[plugins]]
   package = "@netlify/plugin-nextjs"
+
+# Legacy English site. Netlify matches both trailing slash variants.
+[[redirects]]
+  from = "/product"
+  to = "/catalogue"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/product.html"
+  to = "/catalogue"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/aboutus"
+  to = "/about"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/about_22"
+  to = "/contact"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/cwgxl"
+  to = "/catalogue?category=Pantry%20Storage"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/sbxl"
+  to = "/catalogue?category=Cups%20%26%20Drinkware"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/hpxl"
+  to = "/catalogue?category=Vases"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/cfxl"
+  to = "/catalogue?category=Kitchenware"
+  status = 301
+  force = true
