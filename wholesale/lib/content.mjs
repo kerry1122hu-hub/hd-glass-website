@@ -1,7 +1,9 @@
+export const slideTemplate={id:'',sku:'',label:'',title:'',accent:'',body:'',cta:'',link:'',image:'',alt:'',tone:'sand'}
+export const isSlide=b=>b?.id?.startsWith('slide-')
 const stories=[
- {sku:'bubble-vases',label:'The vase collection',title:'Glass in',accent:'full bloom.',copy:'Sculptural silhouettes and soft colours for florists, gift shops and homeware stores.',cta:'Explore vases',tone:'rose'},
- {sku:'storage-jars',label:'The pantry collection',title:'A place for',accent:'everything.',copy:'Glass jars and timber lids, ready to mix across heights and capacities.',cta:'Explore pantry storage',category:'Pantry Storage',tone:'sand'},
- {sku:'pumpkin-teapot',label:'The tea collection',title:'Time for',accent:'a little tea.',copy:'From ribbed glass teapots to everyday cups, create a collection for the tea table.',cta:'Explore coffee & tea',tone:'aqua'}
+ {id:'slide-pantry',sku:'acacia-pantry-jars',label:'Food storage',title:'A pantry',accent:'in order.',body:'Glass storage jars with acacia lids, in a choice of sizes for coffee, grains and pantry staples.',cta:'Explore storage',link:'/catalogue?category=Pantry%20Storage',tone:'sand',image:'acacia-pantry-jars-1.webp',alt:'Glass pantry jars with acacia lids filled with pasta, coffee beans and dried fruit'},
+ {id:'slide-cups',sku:'glass-cups',label:'Kitchen & drinkware',title:'Flowers',accent:'in a cup.',body:'Colourful dried flowers sit between two layers of clear glass in our double-wall mugs.',cta:'Explore drinkware',link:'/catalogue?category=Cups%20%26%20Drinkware',tone:'aqua',image:'product-glass-cups.webp',alt:'Double-wall glass mug with colourful dried flowers'},
+ {id:'slide-vases',sku:'vases',label:'The vase collection',title:'Room to',accent:'bloom.',body:'Group clear glass cylinders at different heights for a florist’s window, a wedding table or a gift display.',cta:'Explore vases',link:'/catalogue?category=Vases',tone:'rose',image:'product-vases.webp',alt:'Clear glass cylinder vases in several heights with botanical stems'}
 ]
 const terms=[
  ['Eligibility and pricing','Wholesale access is for verified businesses. Approved accounts see unit prices in Australian dollars, ex GST. We confirm applicable GST, packing and freight in your written quote.'],
@@ -29,7 +31,7 @@ export const sections={
  {id:'custom',title:'Custom glassware',body:copy[6],cta:'Discuss a production run',link:'/contact'},
  {id:'join',title:'Stock High Doh in your store',body:'Apply for a trade account to see wholesale pricing and plan your first order with our Perth team.',cta:'Apply for wholesale',link:'/apply'}],
  home:[
- ...stories.map(({sku,label,title,accent,copy,cta})=>({id:sku,label,title,accent,body:copy,cta,image:'',alt:'',link:'/catalogue?category='+encodeURIComponent(stories.find(x=>x.sku===sku).category||'Vases')})),
+ ...stories,
  {id:'shelves',newTitle:'New arrivals',picks:'Our picks',categories:'Shop by category'},
  {id:'partner',label:'High Doh Group · Perth',title:'For your shelves.',body:'Choose products across collections and request a single quote. Our Perth team can help with quantities, packaging and delivery for your store or distribution network.',image:'product-storage-jars.webp',alt:'A coffee display with glass storage jars and natural wood lids',cta:'Apply for wholesale',link:'/apply'}],
  global:[
@@ -45,5 +47,5 @@ export const sections={
  login:[intro('Trade login')],wishlist:[intro('Wishlist')],quote:[intro('Quote list')],
  terms:[intro('Wholesale terms'),...articleRows(terms)],faq:[intro('FAQ'),...articleRows(faq)],privacy:[intro('Privacy policy'),...articleRows(privacy)]
 }
-export const slideDefaults=stories
+
 export const pageLabels={about:'关于我们',home:'首页与轮播',global:'页头、菜单、页脚及包装图',covers:'首页分类封面',catalogue:'产品目录与首饰',contact:'联系我们',apply:'批发申请',login:'登录',wishlist:'收藏',quote:'询价单',terms:'批发条款',faq:'常见问题',privacy:'隐私政策'}

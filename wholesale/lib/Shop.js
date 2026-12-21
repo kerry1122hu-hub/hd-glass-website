@@ -1,7 +1,6 @@
 import {responsive} from './responsive'
 import {useState,useEffect,useRef} from 'react'
 import dimensions from './dimensions.json'
-import {alt} from './seo'
 
 const paths={
  pause:'M8 5v14M16 5v14',play:'M6 4l13 8-13 8Z',
@@ -76,13 +75,16 @@ export function ShopHeader({global,items,cats,email,approved,logout,saved,select
  </Dialog>}
  </>
 }
-import {slideDefaults} from './content.mjs'
+import {isSlide} from './content.mjs'
 export function Home({items,grid,cats,blocks,covers}){
- const stories=blocks.filter(x=>slideDefaults.some(d=>d.sku===x.id)).map(x=>({...slideDefaults.find(d=>d.sku===x.id),...x,copy:x.body}))
+
  const partner=blocks.find(x=>x.id==='partner'),labels=blocks.find(x=>x.id==='shelves')
  const [index,change]=useState(0)
  const picks=ids=>ids.map(id=>items.find(p=>p.sku===id)).filter(Boolean)
- const slides=stories.map(st=>({...st,p:items.find(p=>p.sku===st.sku)})).filter(st=>st.p?.image)
+ const slides=blocks.filter(isSlide).map(st=>{
+  const p=items.find(p=>p.sku===st.sku)
+  return {...st,p,image:st.image||p?.image}
+ }).filter(st=>st.image)
  const story=slides[index]||slides[0]
  const [paused,pause]=useState(false),[hidden,hide]=useState(false),[engaged,hold]=useState(false)
  const count=slides.length
@@ -119,18 +121,18 @@ export function Home({items,grid,cats,blocks,covers}){
  {count>1&&<button className="ic playback" aria-label={paused?'Play slideshow':'Pause slideshow'} onClick={()=>pause(v=>!v)}><Icon name={paused?'play':'pause'}/></button>}
  <div className="storyText" aria-live={playing?'off':'polite'} aria-atomic="true">
  {slides.map(slide=>{
-  const current=slide.sku===story.sku,Heading=current?'h1':'div'
-  return <div key={slide.sku} aria-hidden={!current} className={'storyCopy'+(current?' current':'')}>
-   <small>{slide.label}</small><Heading className="storyTitle">{slide.title}<br/><em>{slide.accent}</em></Heading><p>{slide.copy}</p>
+  const current=slide.id===story.id,Heading=current?'h1':'div'
+  return <div key={slide.id} aria-hidden={!current} className={'storyCopy'+(current?' current':'')}>
+   <small>{slide.label}</small><Heading className="storyTitle">{slide.title}{slide.accent&&<><br/><em>{slide.accent}</em></>}</Heading><p>{slide.body}</p>
    <a tabIndex={current?0:-1} className="btn" href={slide.link}>{slide.cta}<Icon name="next"/></a>
   </div>
  })}
  </div>
- <a className="storyArt" href={href(story.p)}>
- {slides.map((slide,i)=><img key={slide.sku} className={slide.tone+(slide===story?' current':'')} src={'/images/'+(slide.image||slide.p.image)} {...responsive((slide.image||slide.p.image))} aria-hidden={slide!==story} alt={slide.alt||alt[slide.sku]||slide.p.name} fetchPriority={i===0?'high':'low'} {...dimensions[(slide.image||slide.p.image)]}/>)}
- <span key={story.sku}>{story.p.name} ↗</span></a>
+ <a className="storyArt" href={story.p?href(story.p):story.link}>
+ {slides.map((slide,i)=><img key={slide.id} className={slide.tone+(slide.image==='product-glass-cups.webp'?' floralMug':slide.image==='acacia-pantry-jars-1.webp'?' acaciaHero':'')+(slide===story?' current':'')} src={'/images/'+slide.image} {...responsive(slide.image)} aria-hidden={slide!==story} alt={slide.alt||slide.p?.name||slide.label} fetchPriority={i===0?'high':'low'} {...dimensions[slide.image]}/>)}
+ <span key={story.id}>{story.p?.name||story.label} ↗</span></a>
  {slides.length>1&&<div className="slideControls"><button className="ic" aria-label="Previous collection" onClick={()=>step(-1)}><Icon name="prev"/></button>
- <span>{String(index+1).padStart(2,'0')}</span><div className="slideLine"><div style={{width:100/slides.length+'%',transform:'translateX('+index*100+'%)'}}/></div><span>0{slides.length}</span>
+ <span>{String(index+1).padStart(2,'0')}</span><div className="slideLine"><div style={{width:100/slides.length+'%',transform:'translateX('+index*100+'%)'}}/></div><span>{String(count).padStart(2,'0')}</span>
  <button className="ic" aria-label="Next collection" onClick={()=>step(1)}><Icon name="next"/></button></div>}
  </div>}
  {cats.includes(arrivals)&&<section id="new-arrivals" className="shelf"><div className="sectionTitle"><h2>{labels.newTitle}</h2><a className="underline" href={categoryURL(arrivals)}>View all new <Icon name="next"/></a></div>

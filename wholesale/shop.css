@@ -268,3 +268,7 @@
 .aboutPage #tour p,.aboutEnd p{margin-inline:auto}
 .aboutPage .join{background:#efe8dc;padding:clamp(28px,5vw,85px)}
 @media(max-width:800px){.aboutLead,.aboutFlow,.aboutPair{grid-template-columns:1fr}.aboutPair.right img{order:0}.aboutLead img{aspect-ratio:1.35;height:auto}.aboutLead dl{gap:12px}.aboutLead dt{font-size:9px}.aboutLead dd{font-size:17px}.aboutPage article p{margin-bottom:0}}
+.storyArt img.floralMug{object-position:50% 50%}
+.storyText .storyTitle{overflow-wrap:anywhere}
+@media(min-width:761px){.showcase{height:auto;min-height:clamp(510px,43vw,800px)}}
+.storyArt img.acaciaHero{object-position:50% 26%}

@@ -1,5 +1,5 @@
 import sharp from 'sharp'
-import {sections} from './content.mjs'
+import {sections,slideTemplate,isSlide} from './content.mjs'
 import {getStore} from '@netlify/blobs'
 import {readFileSync} from 'node:fs'
 import {promisify} from 'node:util'
@@ -184,13 +184,15 @@ function validatedOptions(p,old){
 async function uploadImage(s,upload){
  let image
  if(upload){
-  need(typeof upload==='string'&&upload.startsWith('data:image/webp;base64,'),'图片格式不正确')
-  const bytes=Buffer.from(upload.split(',')[1],'base64')
-  need(bytes.length<=3600000&&bytes.toString('ascii',0,4)==='RIFF'&&bytes.toString('ascii',8,12)==='WEBP','请选择不超过 3.6 MB 的 WebP 图片')
-  image=digest(bytes)+'.webp'
+  need(typeof upload==='string'&&/^data:image\/(webp|jpeg|png);base64,/.test(upload),'图片格式不正确')
+  let bytes=Buffer.from(upload.split(',')[1],'base64')
+  need(bytes.length>0&&bytes.length<=3600000,'请选择不超过 3.6 MB 的图片')
   const source=sharp(bytes,{limitInputPixels:3840*3840})
   const meta=await source.metadata().catch(()=>null)
-  need(meta?.format==='webp'&&Math.max(meta.width,meta.height)<=3840&&!(meta.pages>1),'请选择有效的静态 WebP 图片')
+  need(['webp','jpeg','png'].includes(meta?.format)&&Math.max(meta.width,meta.height)<=3840&&!(meta.pages>1),'请选择有效的静态图片')
+  if(meta.format!=='webp')bytes=await source.clone().webp({quality:95,smartSubsample:true}).toBuffer()
+  need(bytes.length<=3600000,'高清图片过大，请裁剪后重试')
+  image=digest(bytes)+'.webp'
   for(const width of [640,1280,1920]){
    if(meta.width<=width)continue
    const resized=await source.clone().resize({width,withoutEnlargement:true}).webp({quality:91,smartSubsample:true}).toBuffer()
@@ -219,18 +221,31 @@ async function website(s,b){
  if(kind==='loadPage')return result((await read(s,contentKey))?.[page]||{version:0})
  let blocks
  if(kind==='savePage'){
-  need(Array.isArray(b.blocks)&&b.blocks.length===defaults.length,'版块数量不正确')
+  need(Array.isArray(b.blocks),'请检查页面内容')
+  const home=page==='home'
+  const fixed=home?defaults.filter(x=>!isSlide(x)):defaults
+  const n=b.blocks.length-fixed.length
+  need(home?n>=1:n===0,'请至少保留一张轮播图')
+  const products=home?await catalogue(s):[]
   const seen=new Set()
   blocks=await Promise.all(b.blocks.map(async (x,i)=>{
-   const d=defaults.find(v=>v.id===x?.id)
-   need(d&&!seen.has(x.id),'版块不存在或重复')
+   need(typeof x?.id==='string'&&!seen.has(x.id),'版块不存在或重复')
    seen.add(x.id)
-   const group=id=>page==='about'?(id==='lead'?'lead':'rest'):page==='covers'?'covers':page==='home'&&defaults.slice(0,3).some(v=>v.id===id)?'slide':id
-   need(group(x.id)===group(defaults[i].id),'版块位置不正确')
+   const slide=i<n
+   const d=slide?slideTemplate:fixed.find(v=>v.id===x.id)
+   if(slide){
+    need(/^slide-[a-z0-9-]{1,60}$/.test(x.id)&&['rose','sand','aqua'].includes(x.tone),'轮播图设置不正确')
+    need(!x.sku||products.some(p=>p.sku===x.sku),'轮播商品已下架，请重新选择或取消关联')
+    need(x.image||products.some(p=>p.sku===x.sku&&p.image),'轮播图 '+(i+1)+' 需要上传图片或选择带图商品')
+    need(x.title?.trim()&&x.cta?.trim()&&x.label?.trim(),'请填写轮播图 '+(i+1)+' 的小标题、标题及按钮文字')
+   }else{
+    const group=id=>page==='about'?(id==='lead'?'lead':'rest'):page==='covers'?'covers':id
+    need(d&&group(x.id)===group(fixed[i-n].id),'版块位置不正确')
+   }
    const clean={}
    for(const key of Object.keys(d)){
     const value=text(x[key],key==='body'?4000:key==='link'?350:180)
-    if(key==='image'&&value!==d.image){
+    if(key==='image'&&value!==d.image&&!(slide&&defaults.some(v=>isSlide(v)&&v.image===value))){
      need(/^[a-f0-9]{64}\.webp$/.test(value)&&await s.getMetadata('images/'+value),'图片不存在，请重新上传')
     }
     if(key==='link')need(/^\/(?!\/)[a-zA-Z0-9._~/?&%#=+-]*$/.test(value),'请填写以 / 开头的站内链接')
@@ -238,6 +253,7 @@ async function website(s,b){
     need(value||!d[key], '请填写必要的英文内容')
     clean[key]=value
    }
+   if(slide&&!clean.alt)clean.alt=products.find(p=>p.sku===clean.sku)?.name||clean.label
    need(!clean.image||!('alt' in clean)||clean.alt,'请填写英文图片描述')
    return clean
   }))
