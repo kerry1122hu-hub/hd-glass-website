@@ -94,3 +94,25 @@ img{height:auto}
 .photoFrame img[src$="/pantry-detail.webp"]{transform:scale(1.49);transform-origin:bottom right}
 .sizes td,.sizes th{overflow-wrap:anywhere}
 @media(max-width:420px){.sizes td,.sizes th{font-size:13px}.sizes tr>:last-child{width:70px}}
+.choiceHeading,.optionLine,.traits{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.choiceHeading,.optionLine{justify-content:space-between}
+.choiceHeading{margin:22px 0 8px}
+.choiceHeading h3{margin:0;font:26px Georgia}
+.choiceHeading span{font-size:13px}
+.optionLine{border-top:1px solid #cdd8ce;padding:14px 0;line-height:1.55}
+.optionLine>div{min-width:0;flex:1;overflow-wrap:anywhere}
+.optionLine label{width:78px;color:#49675f;font-size:12px}
+.optionLine input{width:100%;font-size:16px}
+.traits,.prices{font-size:14px;color:#436258}
+.prices{display:grid;gap:5px;line-height:1.5}
+.prices b{color:var(--ink)}
+.registerBox{display:grid;grid-template-columns:1fr;gap:13px;background:#e9efe2;padding:clamp(17px,3vw,30px);border-radius:14px;margin:24px 0 12px;max-width:580px}
+.registerBox h3{font:28px Georgia;margin:0}
+.registerBox p,.registerBox label{margin:0;font:15px/1.5 Arial;letter-spacing:0;text-transform:none}
+.registerBox input[type=email]{font-size:16px;width:100%;margin:5px 0 0}
+.registerBox .accept{display:flex;align-items:flex-start;gap:10px;font-size:13px}
+.registerBox input[type=checkbox]{width:17px;height:17px;margin:2px 0;flex-shrink:0}
+.registerBox [hidden]{display:none}
+.registerBox button{grid-column:1;width:100%}
+.registerBox a,.prices a,.sizePage p a{text-decoration:underline}
+footer .plain{color:inherit}

@@ -4,7 +4,7 @@ import {promisify} from 'node:util'
 import {createHash,randomBytes,timingSafeEqual,scrypt} from 'node:crypto'
 import {parse} from 'csv-parse/sync'
 import nodemailer from 'nodemailer'
-import {quoteItems} from './variants.js'
+import {quoteItems,optionsFor} from './variants.js'
 
 const env=process.env
 const derive=promisify(scrypt)
@@ -47,8 +47,26 @@ function merge(changes={}){
 }
 export async function catalogue(s,access='guest'){
  const all=merge(await read(s,'catalogue')||{})
- if(access==='admin')return all
- return all.filter(p=>p.active).map(({price,version,active,...p})=>access==='buyer'?{...p,price}:p)
+ if(access==='admin')return all.map(p=>({...p,options:optionsFor(p)}))
+ const full=access==='reader'||access==='buyer'
+ return all.filter(p=>p.active).map(p=>{
+  const {sku,name,category,image,description,type}=p
+  const opts=optionsFor(p)
+  const options=opts.slice(0,full?opts.length:Math.ceil(opts.length/3)).map(({sku,spec,model,colour,reference,wholesale})=>({
+    sku,spec,model,colour,...(full?{reference}:{}),...(access==='buyer'?{wholesale}:{}),
+  }))
+  const photos=p.photos.split('|')
+  return {sku,name,category,image,description,type,options,count:opts.length,
+   photos:full?p.photos:photos.slice(0,Math.ceil(photos.length/3)).join('|'),
+   ...(full?{specs:p.specs,tip:p.tip,pack:p.pack}:{}),...(access==='buyer'?{price:p.price}:{})}
+ })
+}
+// A catalogue registration never establishes ownership of a wholesale account.
+export async function reader(s,req){
+ const token=req.cookies.hdreader
+ if(!token)return null
+ const r=await read(s,'readers/'+digest(token))
+ return r?.until>Date.now()?r.email:null
 }
 const memberKey=email=>'buyers/'+digest(email)
 export async function session(s,req,admin=false){
@@ -121,6 +139,27 @@ async function codeFor(s,email,manual){
  if(manual)return code
  await send(email,'Your High Doh Group trade sign-in code','Your one-time sign-in code is '+code+'. It expires in 10 minutes. If you did not request this, please ignore this email.',undefined,hash)
 }
+function validatedOptions(p,old){
+ const prior=old?optionsFor(old):[]
+ if(!Object.hasOwn(p,'options'))return prior.length?prior:optionsFor({sku:p.sku})
+ need(Array.isArray(p.options)&&p.options.length>0&&p.options.length<=250,'请保留 1 到 250 个选项')
+ const ids=new Set(),labels=new Set()
+ const amount=v=>{
+  const raw=text(v,10)
+  need(!raw||/^\d{1,7}(\.\d{1,2})?$/.test(raw)&&Number(raw)>0,'价格请填正数，最多两位小数，或留空')
+  return raw?Number(raw).toFixed(2):''
+ }
+ return p.options.map((o,i)=>{
+  const sku=o.sku||(!old&&!i?p.sku:p.sku+'-v'+random().slice(0,12))
+  need((!o.sku||prior.some(x=>x.sku===sku))&&!ids.has(sku),'选项货号无效或重复')
+  ids.add(sku)
+  const spec=text(o.spec,120),model=text(o.model,90),colour=text(o.colour,70)
+  const label=JSON.stringify([spec,model,colour]).toLowerCase()
+  need((p.options.length===1||spec||model||colour)&&!labels.has(label),'请填写不同的规格、型号或颜色，不能有重复组合')
+  labels.add(label)
+  return {sku,spec,model,colour,reference:amount(o.reference),wholesale:amount(o.wholesale)}
+ })
+}
 async function saveProduct(s,b){
  const p=b.product||{},sku=text(p.sku,75,true)
  need(/^[a-z0-9]+(-[a-z0-9]+)*$/.test(sku)&&!['constructor','toString','prototype','admin','api','quote','contact','catalogue','about','terms','apply','login','faq','privacy','index','404','500'].includes(sku),'请使用小写英文、数字和连字符组成的独立货号')
@@ -142,6 +181,9 @@ async function saveProduct(s,b){
   need(old||image,'新增产品请上传主图')
   need(old||!quoteItems(all).some(x=>x.sku===sku),'与现有规格货号重复')
   const next={type:'product',sizes:'',cols:'',...old,...fields,sku,price:price?Number(price).toFixed(2):'',active:p.active===true,version:p.version+1}
+  next.options=validatedOptions({...p,sku},old)
+  const used=new Set(all.filter(x=>x.sku!==sku).flatMap(x=>[x.sku,...optionsFor(x).map(o=>o.sku)]))
+  need(!next.options.some(o=>used.has(o.sku)),'选项与现有货号冲突')
   if(image){next.image=image;next.photos=[image,...(old?.photos||'').split('|').slice(1)].join('|')}
   return {...changes,[sku]:next}
  })
@@ -151,6 +193,12 @@ export async function handle(req,res){
  const s=store(),b=req.body||{},kind=b.kind
  need(req.method==='POST'&&req.headers.origin===siteOrigin(req)&&req.headers['content-type']?.split(';')[0]==='application/json','Invalid request.',403)
  const ip=req.headers['x-nf-client-connection-ip']||req.socket.remoteAddress||'local'
+ if(kind==='logout'&&req.cookies.hdreader){
+  await s.delete('readers/'+digest(req.cookies.hdreader))
+  res.setHeader('Set-Cookie',['hdreader=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0','trade=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0'])
+  if(req.cookies.trade)await s.delete('sessions/'+digest(req.cookies.trade))
+  return {ok:true}
+ }
  if(kind==='logout'||kind==='adminLogout'){
   const a=kind==='adminLogout'
   await s.delete('sessions/'+digest(req.cookies[a?'hdops':'trade']||''))
@@ -161,8 +209,15 @@ export async function handle(req,res){
   need(env.HD_ADMIN_HASH&&timingSafeEqual(Buffer.from(digest(text(b.password,150,true))),Buffer.from(env.HD_ADMIN_HASH)),'管理密码不正确或尚未设置',401)
   await issue(s,res,true,'',digest(env.HD_ADMIN_HASH));return {ok:true}
  }
- if(['dashboard','saveProduct','review','retry','progress','invite'].includes(kind)){
+ if(['dashboard','registrations','saveProduct','review','retry','progress','invite'].includes(kind)){
   need(await session(s,req,true),'请登录运营后台',401)
+  if(kind==='registrations'){
+   const {blobs}=await s.list(env.HD_LOCAL==='1'?{}:{prefix:'registrations/'})
+   const keys=blobs.map(x=>x.key).filter(k=>k.startsWith('registrations/'))
+   const records=[]
+   for(let i=0;i<keys.length;i+=15)records.push(...await Promise.all(keys.slice(i,i+15).map(k=>read(s,k))))
+   return {records:records.filter(Boolean).sort((a,b)=>b.at-a.at)}
+  }
   if(kind==='dashboard'){
    const {blobs}=await s.list(env.HD_LOCAL==='1'?{}:{prefix:'requests/'})
    const keys=blobs.map(x=>x.key).filter(k=>k.startsWith('requests/')).sort().reverse()
@@ -204,6 +259,14 @@ export async function handle(req,res){
  const email=text(b.email,254,true).toLowerCase()
  need(/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(email))
  await limit(s,kind==='login'?'login'+email:'form'+email,kind==='login'?4:18)
+ if(kind==='register'){
+  need(b.companySite===''&&b.accept===true,'Please confirm your email registration.')
+  const at=Date.now(),ttl=30*86400,token=random()
+  await s.setJSON('registrations/'+digest(email),{email,at},{onlyIfNew:true})
+  await s.setJSON('readers/'+digest(token),{email,until:at+ttl*1000})
+  res.setHeader('Set-Cookie','hdreader='+token+'; Path=/; HttpOnly; SameSite=Lax; Max-Age='+ttl+(origin().startsWith('https:')?'; Secure':''))
+  return {ok:true}
+ }
  if(kind==='login'){
   if(mailReady())try{await codeFor(s,email,false)}catch{}
   return {message:mailReady()?'Approved buyers can use the one-time code sent to their email.':'Please request a one-time code from your trade representative.'}
@@ -236,11 +299,15 @@ export async function handle(req,res){
   return {ok:true}
  }
  need(['application','contact','quote'].includes(kind))
+ if(kind!=='contact'){
+  const registered=(await session(s,req))?.email||await reader(s,req)
+  need(registered===email,'Register with this email or log in first.',403)
+ }
  const name=text(b.name,100,true),business=text(b.business,150,true),notes=text(b.notes,2000,kind==='contact'),postcode=text(b.postcode,4),abn=text(b.abn,11)
  need(!/[\r\n]/.test(name+business)&&(kind==='contact'||/^\d{4}$/.test(postcode))&&(!abn||/^\d{11}$/.test(abn)))
  const lines=[]
  if(kind==='quote'){
-  const available=quoteItems(await catalogue(s))
+  const available=quoteItems(await catalogue(s,'reader'))
   need(Array.isArray(b.items)&&b.items.length>0&&b.items.length<=available.length)
   const seen=new Set()
   for(const item of b.items){

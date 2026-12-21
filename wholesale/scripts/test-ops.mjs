@@ -10,11 +10,12 @@ await blobs.start()
 const url='http://127.0.0.1:3381'
 const child=spawn(process.execPath,['node_modules/next/dist/bin/next','start','-H','127.0.0.1','-p','3381'],{stdio:'inherit',env:{PATH:process.env.PATH,HOME:process.env.HOME,NEXT_TELEMETRY_DISABLED:'1',HD_LOCAL:'1',HD_LOCAL_TOKEN:token,HD_ADMIN_HASH:createHash('sha256').update(password).digest('hex')}})
 const person={name:'Buyer',email:'buyer@example.invalid',business:'Test business',postcode:'6000'}
-let admin='',buyer=''
+let admin='',buyer='',reader=''
 async function post(kind,fields={},cookie='',status=200){
  const r=await fetch(url+'/api/trade',{method:'POST',headers:{origin:url,'Content-Type':'application/json',cookie},body:JSON.stringify({kind,...fields})})
  const json=await r.json()
  assert.equal(r.status,status,kind+' '+JSON.stringify(json).slice(0,100))
+ if(kind==='register'&&r.ok)reader=r.headers.get('set-cookie').split(';')[0]
  if(kind==='adminLogin')admin=r.headers.get('set-cookie').split(';')[0]
  if(kind==='verify'&&r.ok)buyer=r.headers.get('set-cookie').split(';')[0]
  return json
@@ -45,10 +46,27 @@ try{
  const {products}=await dash()
  assert.equal(products.length,45)
  const p=products[0]
- await post('saveProduct',{product:{...p,price:'123.45'}},admin)
+ assert.equal(products.flatMap(x=>x.options).length,192)
+ const options=p.options.map((v,i)=>({...v,reference:'345.67',model:i===5?'Private-test-model':'',colour:i===5?'Test-colour':'',wholesale:i===5?'122.22':''}))
+ await post('saveProduct',{product:{...p,price:'123.45',options}},admin)
+ const guest=await page()
+ for(const x of ['Private-test-model','Test-colour','345.67','122.22',options[5].sku])assert(!guest.includes(x))
+ const props=body=>JSON.parse(body.match(/<script id="__NEXT_DATA__"[^>]*>(.*?)<\/script>/s)[1]).props.pageProps
+ assert(props(guest).items.every(item=>item.options.length===Math.ceil(item.count/3)&&!item.specs&&!item.sizes&&!item.price&&item.options.every(o=>!('reference' in o)&&!('wholesale' in o))))
+ await post('application',person,'',403)
+ await post('quote',{...person,items:[{sku:options[5].sku,qty:8}]},'',403)
+ await post('register',{email:person.email,accept:true,companySite:''})
+ const full=await page(reader)
+ assert(full.includes('Private-test-model')&&full.includes('345.67')&&!full.includes('123.45')&&!full.includes('122.22'))
+ assert.equal(props(full).items.flatMap(x=>x.options).length,192)
+ await post('dashboard',{},reader,401)
+ await post('registrations',{},reader,401)
+ assert.equal((await post('registrations',{},admin)).records.length,1)
+ await post('quote',{...person,items:[{sku:options[5].sku,qty:8}]},reader)
+ assert((await dash()).requests[0].lines[0].includes('Test-colour'))
  await post('saveProduct',{product:p},admin,409)
  assert(!(await page()).includes('123.45'))
- await post('application',person)
+ await post('application',person,reader)
  const {id}=(await dash()).requests[0]
  await post('review',{id,state:'approved'},'',401)
  await post('review',{id,state:'approved'},admin)
@@ -56,12 +74,12 @@ try{
  await post('verify',{email:person.email,code,newPassword:password})
  await post('password',{email:person.email,password})
  await post('verify',{email:person.email,code},'',400)
- assert((await page(buyer)).includes('123.45'))
+ assert((await page(buyer)).includes('123.45')&&(await page(buyer)).includes('122.22'))
  await post('dashboard',{},buyer,401)
  await post('review',{id,state:'revoked'},admin)
  assert(!(await page(buyer)).includes('123.45'))
  const items=products.filter(p=>!p.sizes).slice(0,2).map((p,i)=>({sku:p.sku,qty:i+10}))
- await post('quote',{...person,items})
+ await post('quote',{...person,items},reader)
  const quote=(await dash()).requests.find(r=>r.kind==='quote')
  assert.equal(quote.lines.length,2);assert.equal(quote.mail,'queued')
  await post('progress',{id:quote.id,status:'working',memo:'follow up'},admin)
@@ -72,6 +90,8 @@ try{
  const added=(await dash()).products.find(x=>x.sku==='new-testing')
  assert.equal((await fetch(url+'/images/'+added.image)).headers.get('content-type'),'image/webp')
  assert((await (await fetch(url+'/new-testing.html')).text()).includes('New sample'))
+ await post('logout',{},reader)
+ assert(!(await page(reader)).includes('345.67'))
  await post('adminLogout',{},admin)
  await post('dashboard',{},admin,401)
  console.log('PASS: catalogue, restricted prices, approval, single-use code, revocation, enquiry lines, tracking, image upload, new SKU, delisting, logout')
