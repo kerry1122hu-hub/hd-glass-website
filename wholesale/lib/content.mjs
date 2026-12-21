@@ -41,9 +41,9 @@ export const sections={
  {id:'footer',title:'Wholesale gifts & homewares',label:'Perth, Western Australia',body:'High Doh Group Pty Ltd　 ·　 ABN 12 662 512 174'},
  {id:'packing',image:'plant-cartons.webp',alt:'Cartons in our glassware warehouse'}],
  covers:['Vases','Elegant Jewellery','Pantry Storage','Cups & Drinkware','Coffee & Tea','Kitchenware','Home Fragrance'].map(id=>({id,image:'',alt:id})),
- catalogue:[intro('Catalogue'),{id:'jewellery',title:'Jewellery for your store',body:'Tell our Perth team which styles, quantities and price points suit your customers. Ask us for photos, wholesale options and current availability.',image:'',alt:'Pendant illustration',cta:'Enquire about jewellery',link:'/contact'}],
+ catalogue:[intro('Wholesale homewares from Perth'),{id:'jewellery',title:'Jewellery for your store',body:'Tell our Perth team which styles, quantities and price points suit your customers. Ask us for photos, wholesale options and current availability.',image:'',alt:'Pendant illustration',cta:'Enquire about jewellery',link:'/contact'}],
  contact:[intro('Contact us','Perth, Western Australia · Use the form below to reach our wholesale team.')],
- apply:[intro('Wholesale application','For gift shops, florists, homeware stores, agents, distributors, wedding suppliers and corporate buyers. We review each business before enabling wholesale prices.')],
+ apply:[intro('Wholesale accounts for independent retailers','Looking for a gift supplier for your shop? Register your email to compare the full range of sizes, colours and reference prices. Then apply for a trade account. Once we approve your business, you can sign in to see wholesale prices in AUD ex GST. We also welcome florists, agents, distributors, wedding suppliers and corporate buyers.')],
  login:[intro('Trade login')],wishlist:[intro('Wishlist')],quote:[intro('Quote list')],
  terms:[intro('Wholesale terms'),...articleRows(terms)],faq:[intro('FAQ'),...articleRows(faq)],privacy:[intro('Privacy policy'),...articleRows(privacy)]
 }

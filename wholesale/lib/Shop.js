@@ -121,9 +121,9 @@ export function Home({items,grid,cats,blocks,covers}){
  {count>1&&<button className="ic playback" aria-label={paused?'Play slideshow':'Pause slideshow'} onClick={()=>pause(v=>!v)}><Icon name={paused?'play':'pause'}/></button>}
  <div className="storyText" aria-live={playing?'off':'polite'} aria-atomic="true">
  {slides.map(slide=>{
-  const current=slide.id===story.id,Heading=current?'h1':'div'
+  const current=slide.id===story.id
   return <div key={slide.id} aria-hidden={!current} className={'storyCopy'+(current?' current':'')}>
-   <small>{slide.label}</small><Heading className="storyTitle">{slide.title}{slide.accent&&<><br/><em>{slide.accent}</em></>}</Heading><p>{slide.body}</p>
+   <small>{slide.label}</small><div className="storyTitle">{slide.title}{slide.accent&&<><br/><em>{slide.accent}</em></>}</div><p>{slide.body}</p>
    <a tabIndex={current?0:-1} className="btn" href={slide.link}>{slide.cta}<Icon name="next"/></a>
   </div>
  })}
@@ -135,6 +135,10 @@ export function Home({items,grid,cats,blocks,covers}){
  <span>{String(index+1).padStart(2,'0')}</span><div className="slideLine"><div style={{width:100/slides.length+'%',transform:'translateX('+index*100+'%)'}}/></div><span>{String(count).padStart(2,'0')}</span>
  <button className="ic" aria-label="Next collection" onClick={()=>step(1)}><Icon name="next"/></button></div>}
  </div>}
+ <section className="tradeIntro">
+ <h1>Wholesale giftware for Australian retailers</h1>
+ <p>Based in Perth, WA, High Doh Group supplies gift shops, florists and distributors across Australia. Choose <a href={categoryURL('Vases')}>glass vases</a>, <a href={categoryURL('Cups & Drinkware')}>drinkware</a> and <a href={categoryURL('Pantry Storage')}>food storage jars</a> for one quote.</p>
+ </section>
  {cats.includes(arrivals)&&<section id="new-arrivals" className="shelf"><div className="sectionTitle"><h2>{labels.newTitle}</h2><a className="underline" href={categoryURL(arrivals)}>View all new <Icon name="next"/></a></div>
  {grid(items.filter(p=>p.isNew).slice(0,4))}</section>}
  <section className="shelf"><div className="sectionTitle"><h2>{labels.categories}</h2><a className="underline" href="/catalogue">View all products <Icon name="next"/></a><div className="railControls">{[-1,1].map(n=><button className="ic" key={n} aria-label={n<0?'Previous categories':'More categories'} onClick={()=>shelf.current.scrollBy({left:n*(shelf.current.firstChild.offsetWidth+20),behavior:'smooth'})}><Icon name={n===1?'next':'prev'}/></button>)}</div></div>

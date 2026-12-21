@@ -2,7 +2,7 @@ import {responsive} from './responsive'
 import {Icon} from './Shop'
 import {useState} from 'react'
 import dimensions from './dimensions.json'
-import {alt} from './seo'
+import {alt,buyingGuides} from './seo'
 import {quoteItems} from './variants'
 
 export default function SizePage({preview,packing,product,heart,enlarge,registered,approved,gate,fallback,cart,save,ready,setNotice}){
@@ -26,7 +26,7 @@ export default function SizePage({preview,packing,product,heart,enlarge,register
  }
  const [src,text]=photos[active]||[]
  return <section className="sizePage">
- <a href={'/catalogue?category='+encodeURIComponent(product.category)}>← {product.category}</a>
+ <a href={'/catalogue?category='+encodeURIComponent(product.category)}>← {buyingGuides[product.category]?.heading||product.category}</a>
  <div className="sizeLayout">
  <div>{src?<button type="button" onClick={()=>enlarge({src,text})} aria-label="Enlarge product photo" className="photoFrame bigPicture"><Icon name="expand"/><img className="mainPhoto" src={'/images/'+src} {...responsive(src)} {...dimensions[src]} alt={text} fetchPriority="high"/></button>:fallback}
  {photos.length>1&&<div className="thumbs">{photos.map(([file,label],i)=><button key={file} aria-label={'Show '+label} aria-pressed={i===active} onClick={()=>setActive(i)}><span className="photoFrame"><img src={'/images/'+file} {...responsive(file,'130px')} alt={label} {...dimensions[file]}/></span></button>)}</div>}

@@ -272,3 +272,10 @@
 .storyText .storyTitle{overflow-wrap:anywhere}
 @media(min-width:761px){.showcase{height:auto;min-height:clamp(510px,43vw,800px)}}
 .storyArt img.acaciaHero{object-position:50% 26%}
+.tradeIntro{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:6vw;padding:clamp(30px,3.5vw,70px) var(--pad);border-bottom:1px solid var(--line)}
+.storefront .tradeIntro h1{font-size:clamp(34px,3.6vw,68px);margin:0}
+.tradeIntro p,.buyingGuide p{font-size:clamp(15px,1.1vw,20px);line-height:1.6;margin:0;max-width:76ch}
+.buyingGuide{margin:18px 0 28px}
+.buyingGuide>div{display:flex;flex-wrap:wrap;gap:10px 24px;margin-top:15px;font-size:14px}
+.tradeIntro a,.buyingGuide a{text-decoration:underline;text-decoration-color:#ad9581}
+@media(max-width:760px){.tradeIntro{grid-template-columns:1fr;gap:14px}.storefront .listing h1{font-size:clamp(36px,9.2vw,49px)}.buyingGuide>div{gap:10px 16px}}

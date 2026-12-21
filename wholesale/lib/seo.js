@@ -1,9 +1,9 @@
 export const descriptions = {
-  '': 'Source wholesale gifts, crafts and homewares from Perth for Australian gift shops, florists and distributors. Combine ranges in one trade enquiry.',
+  '': 'Source wholesale giftware for your Australian store. Browse glass vases, floral mugs and pantry jars, then ask our Perth team for a mixed-range quote.',
   wishlist: 'Review the products saved on this device and choose items for a wholesale quote.',
-  catalogue: 'Explore in-stock crystal gifts, handicrafts, drinkware, vases and homewares. Filter by collection and add quantities to your wholesale quote.',
+  catalogue: 'Browse wholesale homewares from Perth, WA. Compare drinkware, kitchen storage and glass vases, then request carton quantities and freight to your postcode.',
   quote: 'Review your wholesale selection, adjust quantities and share your Australian delivery postcode to request pricing and freight details.',
-  apply: 'Apply for a High Doh Group wholesale account as a retailer, agent or distributor. Access Australian trade pricing after business verification.',
+  apply: 'Looking for a gift supplier for your independent shop? Apply for a High Doh Group trade account to see wholesale prices in AUD ex GST after approval.',
   login: 'Sign in with an email code to see wholesale prices in Australian dollars for your approved High Doh Group trade account.',
   about: 'Meet High Doh Group, a Perth wholesaler of homewares and gifts for Australian retailers. Tour our glass factory in Tengzhou and see how we check each range.',
   terms: 'Review trade eligibility, GST, carton quantities, freight arrangements and how to report damage to fragile wholesale orders.',
@@ -17,17 +17,44 @@ export const alt = {
  'storage-jars':'Clear pantry jars with wooden handles and lids on a kitchen counter',
  vases:'Clear cylindrical glass vases in several heights with botanical stems'
 }
+export const buyingGuides={
+ Vases:{
+  heading:'Wholesale glass vases',
+  title:'Wholesale Glass Vases Australia',
+  description:'Compare glass bud vases, cylinders and coloured designs for Australian florists, gift shops and weddings. Ask about mixed heights and protective packing.',
+  intro:'For single stems, start with a narrow bud vase. For wedding tables, mix clear cylinders at different heights. Our Perth team can confirm carton quantities and protective packing for your order.',
+  picks:[['aqua-bud-vases','Bud vases'],['vases','Glass cylinders'],['pastel-relief-vases','Pastel vases']]
+ },
+ 'Pantry Storage':{
+  heading:'Wholesale glass food storage jars',
+  title:'Wholesale Glass Food Storage Jars Australia',
+  description:'Compare wholesale glass jars with acacia, bamboo or stainless steel lids. Select sizes for your pantry range and request a quote from our Perth team.',
+  intro:'Choose short jars for spices and taller canisters for pasta or grains. Compare lid materials and check the height against your shelf space before choosing a mix of sizes.',
+  picks:[['steel-spice-jars','Spice jars'],['acacia-pantry-jars','Acacia lids'],['bamboo-pantry-jars','Bamboo lids'],['square-pantry-jars','Square jars']]
+ }
+}
+const pageTitles={'':'Wholesale Giftware Australia','catalogue':'Wholesale Homewares in Perth, WA',apply:'Gift Supplier for Independent Retailers'}
+const productTitles={
+ 'vases':'Wholesale Glass Cylinder Vases',
+ 'glass-cups':'Wholesale Double-Wall Glass Flower Mugs',
+ 'acacia-pantry-jars':'Wholesale Glass Jars with Acacia Lids',
+ 'bamboo-coffee-jars':'Wholesale Coffee Jars with Bamboo Handles',
+ 'pastel-relief-vases':'Wholesale Pastel Glass Vases',
+ 'fluted-bulb-vases':'Wholesale Fluted Glass Bulb Vases',
+ 'petal-cup':'Wholesale Petal-Rim Glass Cups'
+}
 export function metadata(origin,route,title,product,category,brand){
  const url=origin+'/'+route+(category?'?category='+encodeURIComponent(category):'')
- const description=category==='Elegant Jewellery'?'Contact our Perth team for wholesale jewellery styles, photos, quantities and availability for your Australian store.':product?.description||(category?'Browse wholesale '+category.toLowerCase()+' from our Perth range. Compare available styles and add quantities to a combined trade enquiry.':descriptions[route])
- const label=product?'Wholesale '+product.name:category?category+' wholesale catalogue':route==='catalogue'?'Wholesale gift catalogue':route?title:'Wholesale gifts & homewares Australia'
+ const guide=category?buyingGuides[category]:null
+ const description=guide?.description||(category==='Elegant Jewellery'?'Contact our Perth team for wholesale jewellery styles, photos, quantities and availability for your Australian store.':product?.description||(category?'Browse wholesale '+category.toLowerCase()+' from our Perth range. Compare available styles and add quantities to a combined trade enquiry.':descriptions[route]))
+ const label=product?(productTitles[product.sku]||'Wholesale '+product.name):category?(guide?.title||category+' wholesale catalogue'):(pageTitles[route]||title)
  const org={'@type':'Organization','@id':origin+'/#company',name:brand,legalName:'HIGH DOH GROUP PTY LTD',url:origin+'/',identifier:{'@type':'PropertyValue',propertyID:'ABN',value:'12662512174'},address:{'@type':'PostalAddress',addressLocality:'Perth',addressRegion:'WA',addressCountry:'AU'}}
  const graph=[org]
  if(product){
    const common={name:product.name,description,url}
    graph.push(product.type==='range'?{'@type':'CollectionPage',...common}:{'@type':'Product',...common,sku:product.sku,image:product.photos.split('|').map(file=>origin+'/images/'+file)})
  }
- return {title:label+' | '+brand,description,url,json:JSON.stringify({'@context':'https://schema.org','@graph':graph}).replace(/</g,'\\u003c')}
+ return {title:label+' | '+(guide||pageTitles[route]||productTitles[product?.sku]?'High Doh Group':brand),description,url,json:JSON.stringify({'@context':'https://schema.org','@graph':graph}).replace(/</g,'\\u003c')}
 }
 export function discovery(route,res,origin,items,preview=true){
  const xml=route==='sitemap.xml'

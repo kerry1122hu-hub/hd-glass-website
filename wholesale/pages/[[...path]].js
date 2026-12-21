@@ -1,7 +1,7 @@
 import {responsive} from '../lib/responsive'
 import {collections} from '../lib/collections'
 import {Home,ShopHeader,ShopFooter,Catalogue,Icon,Dialog} from '../lib/Shop'
-import {metadata,alt,discovery} from '../lib/seo'
+import {buyingGuides,metadata,alt,discovery} from '../lib/seo'
 import dimensions from '../lib/dimensions.json'
 import {getContent} from '../lib/operations.mjs'
 import Factory from '../lib/Factory'
@@ -155,6 +155,7 @@ export default function Site({global,blocks,covers,draft,search,route,items,emai
   {price(p)}
   <button type="button" className="previewLink" onClick={()=>view(p)}><Icon name="plus"/> Quick view</button>
  </div>)}</div>}
+ const guide=category?buyingGuides[category]:null
  const seo=metadata(origin,route,title,product,category,brand)
  return <><Head>
  {noindex&&<meta name="robots" content="noindex,nofollow"/>}
@@ -170,7 +171,11 @@ export default function Site({global,blocks,covers,draft,search,route,items,emai
  {home?<Home {...{blocks,covers,items,grid,cats}}/>:product?<><SizePage preview={draft==='product'} packing={global[4]} {...{product,approved,cart,save,ready,setNotice,enlarge}} heart={heart(product)} registered={!!email||draft==='product'} gate={<Registration/>} fallback={<Picture p={product} priority/>}/>
  {related.length>0&&<section className="recommend"><h2>You may also like</h2>{grid(related)}</section>}
  {recent.length>0&&<section className="recommend"><h2>Recently viewed</h2>{grid(resolve(recent))}</section>}</>:
- route==='about'?<Factory blocks={blocks}/>:<section className={['catalogue','wishlist'].includes(route)?'listing':'inner'}><small>High Doh Group　/　Wholesale</small><h1>{category||blocks[0]?.title||title}</h1>
+ route==='about'?<Factory blocks={blocks}/>:<section className={['catalogue','wishlist'].includes(route)?'listing':'inner'}><small>High Doh Group　/　Wholesale</small><h1>{guide?.heading||category||blocks[0]?.title||title}</h1>
+ {guide&&<div className="buyingGuide"><p>{guide.intro}</p><div>{guide.picks.filter(([id])=>items.some(p=>p.sku===id&&p.category===category)).map(([id,text])=><a key={id} href={'/'+id+'.html'}>{text}</a>)}</div></div>}
+ {route==='catalogue'&&!category&&!search&&<div className="buyingGuide"><p>Compare styles across our collections and add quantities to one quote list. Include your delivery postcode so our Perth team can check freight and carton sizes.</p><div>
+ <a href="/catalogue?category=Vases">Wholesale glass vases</a><a href="/catalogue?category=Pantry%20Storage">Glass food storage jars</a><a href="/apply">Apply for a trade account</a></div></div>}
+ {route==='apply'&&<a className="underline" href="/catalogue">Browse the wholesale catalogue ↗</a>}
  {blocks[0]?.image&&<img className="contentBanner" src={'/images/'+blocks[0].image} {...responsive(blocks[0].image,'100vw')} alt={blocks[0].alt}/>}
  {blocks[0]?.body&&<p style={{whiteSpace:'pre-line'}}>{blocks[0].body}</p>}
  {route==='catalogue'&&<Catalogue jewel={blocks[1]} cover={covers.find(x=>x.id===category)} {...{items,category,cats,grid,search,approved}} registered={!!email}/>}
