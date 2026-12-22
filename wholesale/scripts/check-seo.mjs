@@ -16,9 +16,10 @@ const xml=await read(base+'/sitemap.xml')
 const urls=new Set([...xml.matchAll(/<loc>(.*?)<\/loc>/g)].map(m=>m[1]))
 assert(urls.has(base+'/')&&urls.has(base+'/catalogue'))
 const titles=new Set(),descriptions=new Set()
+let products=0,ranges=0
 for(const url of urls){
  const html=await read(url)
- assert(!controls.test(html),url)
+ assert(!controls.test(html.replaceAll('"noindex":false','')),url)
  assert(/<main[ >][\s\S]*?<h1[^>]*>[^<]+/.test(html),url)
  const title=html.match(/<title[^>]*>(.*?)<\/title>/)?.[1]
  const description=html.match(/<meta name="description" content="([^"]+)"/)?.[1]
@@ -29,8 +30,31 @@ for(const url of urls){
  const graph=JSON.parse(html.match(/<script type="application\/ld\+json"[^>]*>(.*?)<\/script>/)?.[1])['@graph']
  assert(graph.some(e=>e['@type']==='Organization'))
  assert(!/"(price|offers|aud_ex_gst|priceCurrency)"\s*:/i.test(JSON.stringify(graph)))
- if(url.endsWith('.html'))assert(graph.some(e=>['Product','CollectionPage'].includes(e['@type'])))
+ assert(!graph.some(e=>['Product','Offer','Review','AggregateRating'].includes(e['@type'])),url)
+ const items=JSON.parse(html.match(/<script id="__NEXT_DATA__"[^>]*>(.*?)<\/script>/s)[1]).props.pageProps.items
+ assert(items.every(p=>!('price' in p)&&p.options.length===Math.ceil(p.count/3)&&p.options.every(o=>!('reference' in o)&&!('wholesale' in o))),url)
+ if(url.endsWith('.html')){
+  const p=items.find(p=>base+'/'+p.sku+'.html'===url)
+  assert(p,url)
+  if(p.type==='range'){
+   assert(graph.some(e=>e['@type']==='CollectionPage'),url)
+   ranges++
+  }else{
+   const trail=graph.find(e=>e['@type']==='BreadcrumbList')?.itemListElement
+   const paths=['/','/catalogue','/catalogue?category='+encodeURIComponent(p.category),'/'+p.sku+'.html']
+   assert.equal(trail?.length,paths.length,url)
+   const nav=html.match(/<nav aria-label="Breadcrumb"[^>]*>(.*?)<\/nav>/s)?.[1]
+   assert(nav?.includes('aria-current="page"'),url)
+   trail.forEach((e,i)=>{
+    assert(e['@type']==='ListItem'&&e.name&&e.position===i+1&&e.item===base+paths[i],url)
+    if(i<3)assert(nav.includes('href="'+paths[i]+'"'),url)
+   })
+   assert.equal(trail[3].name,p.name)
+   products++
+  }
+ }
  for(const img of html.matchAll(/<img [^>]*>/g))assert(/alt="[^"]*[a-z]{3}/i.test(img[0]),url)
  if(url===base+'/catalogue')for(const m of html.matchAll(/href="(\/catalogue\?category=[^"]+)"/g))urls.add(base+m[1])
 }
+console.log({products,ranges})
 console.log('Passed',urls.size,'public HTML routes on',base)

@@ -43,6 +43,14 @@ const productTitles={
  'fluted-bulb-vases':'Wholesale Fluted Glass Bulb Vases',
  'petal-cup':'Wholesale Petal-Rim Glass Cups'
 }
+export function productTrail(product){
+ return [
+  {name:'Home',path:'/'},
+  {name:'Catalogue',path:'/catalogue'},
+  {name:buyingGuides[product.category]?.heading||product.category,path:'/catalogue?category='+encodeURIComponent(product.category)},
+  {name:product.name,path:'/'+product.sku+'.html'}
+ ]
+}
 export function metadata(origin,route,title,product,category,brand){
  const url=origin+'/'+route+(category?'?category='+encodeURIComponent(category):'')
  const guide=category?buyingGuides[category]:null
@@ -50,9 +58,13 @@ export function metadata(origin,route,title,product,category,brand){
  const label=product?(productTitles[product.sku]||'Wholesale '+product.name):category?(guide?.title||category+' wholesale catalogue'):(pageTitles[route]||title)
  const org={'@type':'Organization','@id':origin+'/#company',name:brand,legalName:'HIGH DOH GROUP PTY LTD',url:origin+'/',identifier:{'@type':'PropertyValue',propertyID:'ABN',value:'12662512174'},address:{'@type':'PostalAddress',addressLocality:'Perth',addressRegion:'WA',addressCountry:'AU'}}
  const graph=[org]
- if(product){
-   const common={name:product.name,description,url}
-   graph.push(product.type==='range'?{'@type':'CollectionPage',...common}:{'@type':'Product',...common,sku:product.sku,image:product.photos.split('|').map(file=>origin+'/images/'+file)})
+ if(product?.type==='range'){
+   graph.push({'@type':'CollectionPage',name:product.name,description,url})
+ }else if(product){
+   // Quote-only items have no public offer or verified reviews.
+   graph.push({'@type':'BreadcrumbList',itemListElement:productTrail(product).map(({name,path},i)=>({
+     '@type':'ListItem',position:i+1,name,item:origin+path
+   }))})
  }
  return {title:label+' | '+(guide||pageTitles[route]||productTitles[product?.sku]?'High Doh Group':brand),description,url,json:JSON.stringify({'@context':'https://schema.org','@graph':graph}).replace(/</g,'\\u003c')}
 }
