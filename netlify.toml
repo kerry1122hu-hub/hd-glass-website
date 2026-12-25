@@ -58,3 +58,39 @@
   to = "/catalogue?category=Kitchenware"
   status = 301
   force = true
+
+[[redirects]]
+  from = "/company"
+  to = "/about"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/gsjs"
+  to = "/about"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/hpxl/j/hpxl"
+  to = "/catalogue?category=Vases"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/cfxl/j/cfxl"
+  to = "/catalogue?category=Kitchenware"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/j/cwgxl"
+  to = "/catalogue?category=Pantry%20Storage"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/sbxl/j/sbxl"
+  to = "/catalogue?category=Cups%20%26%20Drinkware"
+  status = 301
+  force = true

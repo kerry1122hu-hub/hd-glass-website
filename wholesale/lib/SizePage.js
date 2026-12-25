@@ -1,3 +1,4 @@
+import {rangeNotes} from './rangeNotes'
 import {responsive} from './responsive'
 import {Icon} from './Shop'
 import {useState} from 'react'
@@ -38,6 +39,7 @@ export default function SizePage({preview,packing,product,heart,enlarge,register
  </div>
  <div><small>{product.category}　 /　 {product.count} {product.count===1?'option':'options'}</small><div className="productLine"><h1>{product.name}</h1>{heart}</div><div className="sku">SKU · {product.sku}</div>
  <p>{product.description}</p>
+ {rangeNotes[product.sku]&&<p>{rangeNotes[product.sku][1]}</p>}
  {registered&&!approved&&<p className="tradePrompt"><a href="/login">Login to see wholesale price</a> · <a href="/apply">Apply for trade access</a></p>}
  <form className="sizes" onSubmit={submit}>
  <div className="choiceHeading"><h3>{registered?'Select quantities':'Product preview'}</h3>{variants.length<product.count&&<span>Showing {variants.length} of {product.count}</span>}</div>

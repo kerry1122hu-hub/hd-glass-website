@@ -137,7 +137,8 @@ export function Home({items,grid,cats,blocks,covers}){
  </div>}
  <section className="tradeIntro">
  <h1>Wholesale giftware for Australian retailers</h1>
- <p>Based in Perth, WA, High Doh Group supplies gift shops, florists and distributors across Australia. Choose <a href={categoryURL('Vases')}>glass vases</a>, <a href={categoryURL('Cups & Drinkware')}>drinkware</a> and <a href={categoryURL('Pantry Storage')}>food storage jars</a> for one quote.</p>
+ <p>Based in Perth, WA, High Doh Group supplies gift shops, florists and distributors across Australia. Choose <a href={categoryURL('Vases')}>glass vases</a>, <a href={categoryURL('Cups & Drinkware')}>drinkware</a> and <a href={categoryURL('Pantry Storage')}>food storage jars</a> for one quote.
+ {cats.includes('Handicrafts')&&items.some(p=>p.sku==='gifts')&&<> For seasonal displays, explore <a href={categoryURL('Handicrafts')}>handicrafts</a> and <a href="/gifts.html">gift ideas for retailers</a>.</>}</p>
  </section>
  {cats.includes(arrivals)&&<section id="new-arrivals" className="shelf"><div className="sectionTitle"><h2>{labels.newTitle}</h2><a className="underline" href={categoryURL(arrivals)}>View all new <Icon name="next"/></a></div>
  {grid(items.filter(p=>p.isNew).slice(0,4))}</section>}

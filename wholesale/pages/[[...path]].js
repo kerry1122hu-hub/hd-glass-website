@@ -147,7 +147,9 @@ export default function Site({global,blocks,covers,draft,search,route,items,emai
    {approved?<strong>Wholesale · {rates.length?display(rates):'Price on request'}</strong>:<a href="/login">Login to see wholesale price</a>}
   </div>
  }
- const related=product?items.filter(p=>p.category===product.category&&p.sku!==product.sku).slice(0,4):[]
+ const siblings=product?items.filter(p=>p.category===product.category):[]
+ const position=siblings.findIndex(p=>p.sku===product?.sku)
+ const related=position<0?[]:siblings.slice(position+1).concat(siblings.slice(0,position)).slice(0,4)
  function grid(list){return <div className="grid">{list.map(p=><div key={p.sku} className="tile">
   <a className="card" href={'/'+p.sku+'.html'}><Picture p={p} priority={!home&&p===list[0]}/><h3>{p.name}</h3></a>
   {heart(p)}
@@ -174,7 +176,10 @@ export default function Site({global,blocks,covers,draft,search,route,items,emai
  route==='about'?<Factory blocks={blocks}/>:<section className={['catalogue','wishlist'].includes(route)?'listing':'inner'}><small>High Doh Group　/　Wholesale</small><h1>{guide?.heading||category||blocks[0]?.title||title}</h1>
  {guide&&<div className="buyingGuide"><p>{guide.intro}</p><div>{guide.picks.filter(([id])=>items.some(p=>p.sku===id&&p.category===category)).map(([id,text])=><a key={id} href={'/'+id+'.html'}>{text}</a>)}</div></div>}
  {route==='catalogue'&&!category&&!search&&<div className="buyingGuide"><p>Compare styles across our collections and add quantities to one quote list. Include your delivery postcode so our Perth team can check freight and carton sizes.</p><div>
- <a href="/catalogue?category=Vases">Wholesale glass vases</a><a href="/catalogue?category=Pantry%20Storage">Glass food storage jars</a><a href="/apply">Apply for a trade account</a></div></div>}
+ <a href="/catalogue?category=Vases">Wholesale glass vases</a><a href="/catalogue?category=Pantry%20Storage">Glass food storage jars</a><a href="/apply">Apply for a trade account</a>
+ {['Handicrafts','Gifts','Coffee & Tea','Home Fragrance','Cups & Drinkware'].filter(c=>cats.includes(c)).map(c=><a key={c} href={'/catalogue?category='+encodeURIComponent(c)}>{c}</a>)}
+ <a href="/terms">Trade terms and freight</a></div></div>}
+ {route==='terms'&&<div className="buyingGuide"><p>For a freight estimate, include the quantities you need and your Australian delivery postcode. If you need stock for an event, tell us your required delivery date.</p><div><a href="/catalogue">Choose products for a quote</a><a href="/contact">Ask about delivery</a></div></div>}
  {route==='apply'&&<a className="underline" href="/catalogue">Browse the wholesale catalogue ↗</a>}
  {blocks[0]?.image&&<img className="contentBanner" src={'/images/'+blocks[0].image} {...responsive(blocks[0].image,'100vw')} alt={blocks[0].alt}/>}
  {blocks[0]?.body&&<p style={{whiteSpace:'pre-line'}}>{blocks[0].body}</p>}
