@@ -1,3 +1,4 @@
+import EnquirySource,{sourceText} from '../lib/EnquirySource'
 import {responsive} from '../lib/responsive'
 import PageEditor from '../lib/PageEditor'
 import {categories} from '../lib/collections'
@@ -115,7 +116,7 @@ export default function Admin(){
  <div className={css.tools}><input type="search" placeholder="搜索注册邮箱" value={q} onChange={e=>search(e.target.value)}/><button onClick={()=>navigate('registrations')}>刷新</button></div>
  <p>目录注册共 {records.length} 个邮箱。邮箱由访客自行填写，未经验证，不代表批发审核通过或同意接收营销邮件。</p>
  {records.filter(r=>matches(r.email)).map(r=><div className={css.item} key={r.email}><b>{r.email}</b><span>{new Date(r.at).toLocaleString('zh-CN',{timeZone:'Australia/Perth'})} 珀斯</span></div>)}</>:editor?<Editor key={editor.sku} product={editor} categories={categories(products)} busy={busy} cancel={()=>edit(null)} save={product=>action('saveProduct',{product})}/>:<>
- <div className={css.tools}><input type="search" placeholder={tab==='products'?'搜索货号、名称或分类':'搜索本页公司、邮箱、单号或产品'} value={q} onChange={e=>search(e.target.value)}/>
+ <div className={css.tools}><input type="search" placeholder={tab==='products'?'搜索货号、名称或分类':'搜索本页公司、邮箱、单号、产品、来源或关键词'} value={q} onChange={e=>search(e.target.value)}/>
  {tab==='products'?<><select value={filter} onChange={e=>filterBy(e.target.value)}><option value="">全部分类</option>{categories(products).map(c=><option key={c}>{c}</option>)}</select><button onClick={()=>edit(blank)}>＋ 新增产品 SKU 与详情页</button></>:<button onClick={()=>run(()=>refresh(0))}>刷新</button>}</div>
  {tab==='products'?<>
  <p>上架后立即更新英文站。仅通过审核并登录的客户能看到批发价。</p>
@@ -127,10 +128,11 @@ export default function Admin(){
  </div>)}</>:<>
  <p>{data.sales||'尚未设置收件人'}　·　{data.mailReady?'发信已配置':data.forms?'Netlify 表单通知 · 以邮箱实际收件为准':'通知未配置'}　·　{data.mailReady?'邮箱登录码':'人工发放登录码'}</p>
  {tab==='application'&&<p>请先核实公司与申请邮箱。批准后可生成一次性码，发至该邮箱。停用后原登录立即失效。</p>}
- {requests.filter(r=>(tab==='application')===(r.kind==='application')&&matches(r.business,r.email,r.id,r.name,...r.lines)).map(r=><section className={css.card} key={r.id}>
+ {requests.filter(r=>(tab==='application')===(r.kind==='application')&&matches(r.business,r.email,r.id,r.name,sourceText(r.visit),...r.lines)).map(r=><section className={css.card} key={r.id}>
  <div className={css.line}><b>{typeLabel[r.kind]} · {stateLabel[r.state||r.status]}</b><span>{new Date(r.at).toLocaleString('zh-CN',{timeZone:'Australia/Perth'})} 珀斯</span></div>
  <h2>{r.business}</h2><div>{r.name}　<a href={'mailto:'+r.email}>{r.email}</a>　{r.postcode}　{r.abn&&'ABN '+r.abn}</div>
  {r.lines.map(line=><div key={line}>{line}</div>)}<p style={{whiteSpace:'pre-wrap'}}>{r.notes}</p>
+ {r.kind!=='application'&&<EnquirySource visit={r.visit}/> }
  {r.state==='pending'&&['approved','rejected'].map(state=><button disabled={busy} key={state} onClick={()=>{if(confirm((state==='approved'?'批准':'拒绝')+' '+r.email+'？'))action('review',{id:r.id,state})}}>{state==='approved'?'批准':'拒绝'}</button>)}
  {r.state==='approved'&&<><button disabled={busy} onClick={()=>action('invite',{id:r.id})}>生成一次性登录码</button><button disabled={busy} onClick={()=>{if(confirm('立即停用 '+r.email+'？'))action('review',{id:r.id,state:'revoked'})}}>停用</button></>}
  {['revoked','rejected'].includes(r.state)&&<button disabled={busy} onClick={()=>{if(confirm('恢复访问权限？'))action('review',{id:r.id,state:'approved'})}}>重新批准</button>}
@@ -139,7 +141,7 @@ export default function Admin(){
  <input className={css.grow} name="memo" placeholder="内部跟进备注" defaultValue={r.memo}/><button disabled={busy}>保存跟进</button></form>
  <div>#{r.id}　{mailLabel[r.mail]} {r.mail!=='sent'&&<button className={css.minor} disabled={busy} onClick={()=>{if(confirm('重新发送到公司邮箱？可能重复收件。'))action('retry',{id:r.id})}}>重发通知</button>}</div>
  </section>)}
- {!requests.some(r=>(tab==='application')===(r.kind==='application')&&matches(r.business,r.email,r.id,r.name,...r.lines))&&<p className={css.card}>本页没有匹配的记录</p>}
+ {!requests.some(r=>(tab==='application')===(r.kind==='application')&&matches(r.business,r.email,r.id,r.name,sourceText(r.visit),...r.lines))&&<p className={css.card}>本页没有匹配的记录</p>}
  <div className={css.line}><button disabled={!page||busy} onClick={()=>run(()=>refresh(page-1))}>上一页</button>全部来件共 {data.total} 条 · 第 {page+1} 页<button disabled={busy||(page+1)*30>=data.total} onClick={()=>run(()=>refresh(page+1))}>下一页</button></div></>}
  </>}</>}</div></div>
 }

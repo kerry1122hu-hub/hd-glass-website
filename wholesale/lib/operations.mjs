@@ -1,3 +1,4 @@
+import {cleanVisit} from './visit.mjs'
 import sharp from 'sharp'
 import {sections,slideTemplate,isSlide} from './content.mjs'
 import {getStore} from '@netlify/blobs'
@@ -442,7 +443,7 @@ export async function handle(req,res){
  }
  const name=text(b.name,100,true),business=text(b.business,150,true),notes=text(b.notes,2000,kind==='contact'),postcode=text(b.postcode,4),abn=text(b.abn,11)
  need(!/[\r\n]/.test(name+business)&&(kind==='contact'||/^\d{4}$/.test(postcode))&&(!abn||/^\d{11}$/.test(abn)))
- const lines=[]
+ const lines=[],quoted=[]
  if(kind==='quote'){
   const available=quoteItems(await catalogue(s,'reader'))
   need(Array.isArray(b.items)&&b.items.length>0&&b.items.length<=available.length)
@@ -450,11 +451,12 @@ export async function handle(req,res){
   for(const item of b.items){
    const p=available.find(x=>x.sku===item?.sku)
    need(p&&!seen.has(p.sku)&&Number.isInteger(item.qty)&&item.qty>0&&item.qty<=99999,'Check the products and quantities.')
-   seen.add(p.sku);lines.push(p.sku+' • '+p.name+' × '+item.qty)
+   quoted.push(p);seen.add(p.sku);lines.push(p.sku+' • '+p.name+' × '+item.qty)
   }
  }
  const at=Date.now(),id=at+'-'+random().slice(0,12),key='requests/'+id
- await s.setJSON(key,{id,at,kind,name,business,email,notes,postcode,abn,lines,mail:'queued',status:'new'},{onlyIfNew:true})
+ const visit=kind==='quote'||kind==='contact'?cleanVisit(b.visit,quoted):undefined
+ await s.setJSON(key,{id,at,kind,name,business,email,notes,postcode,abn,lines,...(visit?{visit}:{}),mail:'queued',status:'new'},{onlyIfNew:true})
  if(kind==='application'){
   await update(s,memberKey(email),m=>m?.state==='approved'?m:{id,state:'pending',epoch:random()})
  }

@@ -116,3 +116,7 @@ img{height:auto}
 .registerBox button{grid-column:1;width:100%}
 .registerBox a,.prices a,.sizePage p a{text-decoration:underline}
 footer .plain{color:inherit}
+.enquirySource{font-size:14px;line-height:1.5}
+.enquirySource label:first-child{display:flex;align-items:flex-start;gap:10px;cursor:pointer;font-weight:400}
+.enquirySource input[type=checkbox]{width:18px;height:18px;flex:none;margin:2px 0}
+.enquirySource label+label{display:block;margin-top:12px}

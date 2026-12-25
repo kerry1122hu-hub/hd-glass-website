@@ -1,3 +1,4 @@
+import {trackSearch} from './visit.mjs'
 import {responsive} from './responsive'
 import {useState,useEffect,useRef} from 'react'
 import dimensions from './dimensions.json'
@@ -68,7 +69,7 @@ export function ShopHeader({global,items,cats,email,approved,logout,saved,select
  <button className="plain keepBrowsing" onClick={()=>set('')}>Keep browsing</button></>:panel==='search'?<><h2>Search</h2><form action="/catalogue" className="find"><input type="search" placeholder="Product, category or SKU" aria-label="Product search" name="q" value={q} onChange={e=>query(e.target.value)}/><button className="ic" aria-label="Show search results"><Icon name="next"/></button></form>
  <small>{q?results.length+' matches':'Explore the range'}</small>
  {!results.length&&<p>No matches. Try a product name or browse all categories.</p>}
- {results.slice(0,7).map(p=><a key={p.sku} className="result" href={href(p)}>{p.image&&<img src={'/images/'+p.image} {...responsive(p.image,'(max-width: 760px) 48vw, 28vw')} alt=""/>}<div>{p.name}<small>{p.category}</small></div><Icon name="next"/></a>)}
+ {results.slice(0,7).map(p=><a key={p.sku} className="result" onClick={()=>trackSearch(q)} href={href(p)}>{p.image&&<img src={'/images/'+p.image} {...responsive(p.image,'(max-width: 760px) 48vw, 28vw')} alt=""/>}<div>{p.name}<small>{p.category}</small></div><Icon name="next"/></a>)}
  <a className="underline" href={'/catalogue?q='+encodeURIComponent(results.length?q:'')}>View all {q&&results.length?'results':'products'}</a></>:panel==='menu'?<><h2>Explore</h2>{categories}<div className="drawerLinks"><a href="/#edit" onClick={()=>set('')}>Our picks</a><a href="/about">Our story</a><a href="/apply">Apply for wholesale</a><a href="/login">Trade login</a><a href="/contact">Contact us</a>{email&&<button className="plain" onClick={logout}>Log out</button>}</div></>:<>
  <h2>Trade account</h2><p>{approved?'Wholesale access enabled.':email?'Your catalogue registration is active.':'Register on a product page to see the complete range. Approved stockists can sign in for wholesale prices.'}</p>
  {email&&<p>{email}</p>}<div className="drawerLinks">{!approved&&<><a href="/login">Trade login →</a><a href="/apply">Apply for wholesale →</a></>}<a href="/quote">Quote list ({selected.length})</a><a href="/wishlist">Wishlist ({saved.length})</a>{email&&<button className="plain" onClick={logout}>Log out</button>}</div></>}
@@ -167,7 +168,7 @@ export function Catalogue({jewel,cover,items,category,cats,grid,search,approved,
  if(sort==='options')list.sort((a,b)=>b.count-a.count)
  if(sort==='price')list.sort((a,b)=>min(a)-min(b))
  return <>
- <div className="browseTools"><div className="find"><Icon name="search"/><input aria-label="Search catalogue" type="search" placeholder="Search by name or SKU" value={q} onChange={e=>{query(e.target.value);filter('')}}/></div>
+ <div className="browseTools"><div className="find"><Icon name="search"/><input aria-label="Search catalogue" onBlur={()=>trackSearch(q)} type="search" placeholder="Search by name or SKU" value={q} onChange={e=>{query(e.target.value);filter('')}}/></div>
  <span aria-live="polite">{list.length} {list.length===1?'result':'results'}</span>
  {colours.length>0&&<select aria-label="Filter by colour" value={colour} onChange={e=>filter(e.target.value)}><option value="">All colours</option>{colours.map(c=><option key={c}>{c}</option>)}</select>}
  <select aria-label="Sort products" value={sort} onChange={e=>order(e.target.value)}><option value="featured">Featured</option><option value="name">Name A–Z</option><option value="code">Product code</option><option value="options">Most options</option>{registered&&items.some(p=>isFinite(min(p)))&&<option value="price">{approved?'Wholesale':'Reference'} price ↑</option>}</select></div>

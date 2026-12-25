@@ -23,7 +23,7 @@ export default function SizePage({preview,packing,product,heart,enlarge,register
    count+=n
   }
   if(!count){setMessage('Enter a quantity for at least one option.');return}
-  setMessage('');setNotice(count+' '+(count===1?'unit':'units')+' added.');save(next);e.target.reset()
+  setMessage('');setNotice(count+' '+(count===1?'unit':'units')+' added.');save(next,true);e.target.reset()
  }
  const [src,text]=photos[active]||[]
  return <section className="sizePage">

@@ -1,3 +1,4 @@
+import {trackEntry,trackQuoteChange,enquiryVisit,clearVisit} from '../lib/visit.mjs'
 import {responsive} from '../lib/responsive'
 import {collections} from '../lib/collections'
 import {Home,ShopHeader,ShopFooter,Catalogue,Icon,Dialog} from '../lib/Shop'
@@ -69,16 +70,18 @@ function Request({automatic,kind,email,items,clear}){
  const [code,setCode]=useState(false),[message,setMessage]=useState(''),[busy,setBusy]=useState(false),[done,setDone]=useState(false)
  const [usePassword,toggle]=useState(true)
  const auth=kind==='login',contact=kind==='contact'
+ const enquiry=contact||kind==='quote'
+ const [share,setShare]=useState(false),[reported,setReported]=useState('')
  async function submit(e){
  e.preventDefault()
  const body=Object.fromEntries(new FormData(e.currentTarget))
  setBusy(true)
  try{
- const result=await post({...body,kind:code?'verify':auth&&usePassword?'password':kind,items})
+ const result=await post({...body,visit:enquiry?enquiryVisit(share,reported):undefined,kind:code?'verify':auth&&usePassword?'password':kind,items})
  if(result.ok){location.replace('/catalogue');return}
  setMessage(result.message)
  if(auth)setCode(true)
- else{setDone(true);clear?.()}
+ else{if(enquiry)clearVisit();setDone(true);clear?.()}
  }catch(err){setMessage(err.message)}finally{setBusy(false)}
  }
  if(done)return <article role="status">{message} <a href="/catalogue">Back to catalogue</a></article>
@@ -91,6 +94,10 @@ function Request({automatic,kind,email,items,clear}){
  {code&&<label className="wide">Set a password for future visits (optional, 12–128 characters)<input type="password" minLength="12" maxLength="128" name="newPassword" autoComplete="new-password"/></label>}
  {!auth&&!contact&&<><label>Australian postcode<input required name="postcode" inputMode="numeric" pattern="[0-9]{4}"/></label><label>ABN (if available)<input name="abn" inputMode="numeric" pattern="[0-9]{11}"/></label></>}
  {!auth&&<label className="wide">{contact?'Message':kind==='quote'?'Styles, delivery date and special requests':'Store, agency or distribution territory'}<textarea required={contact} name="notes" rows="4" maxLength="2000"/></label>}
+ {enquiry&&<div className="wide enquirySource">
+ <label><input type="checkbox" checked={share} onChange={e=>setShare(e.target.checked)}/>Share how I found you, including my entry page, product visits, quote activity and available search or campaign terms, to help improve the range (optional).</label>
+ {share&&<label>What did you search for? (optional)<input type="text" maxLength={80} autoComplete="off" value={reported} onChange={e=>setReported(e.target.value)} placeholder="e.g. wholesale glass vases Australia"/></label>}
+ </div>}
  <aside className="wide">We use your details to handle this request. <a href="/privacy">Privacy policy</a></aside>
  <button type="submit" disabled={busy||kind==='quote'&&!items.length}>{busy?'Please wait…':auth?code||usePassword?'Log in':(automatic?'Email a login code':'Continue'):contact?'Send message':kind==='quote'?'Submit quote request':'Apply for trade access'}</button>
  <div role="status" className="wide">{message}</div></form>
@@ -103,7 +110,7 @@ export default function Site({global,blocks,covers,draft,search,route,items,emai
  const choices=quoteItems(items)
  const [saved,setSaved]=useState([]),[recent,remember]=useState([]),[quick,view]=useState(null),[zoom,enlarge]=useState(null)
  const wishlistKey='hd.wishlist.v1',recentKey='hd.recent.v1'
- const logout=async()=>{await post({kind:'logout'});location.replace('/')}
+ const logout=async()=>{await post({kind:'logout'});clearVisit();location.replace('/')}
  function toggle(p){
   const next=saved.includes(p.sku)?saved.filter(s=>s!==p.sku):[p.sku,...saved]
   setSaved(next)
@@ -117,6 +124,7 @@ export default function Site({global,blocks,covers,draft,search,route,items,emai
  const [cart,setCart]=useState({}),[notice,setNotice]=useState(''),[ready,setReady]=useState(false)
  useEffect(()=>{
  try{
+  if(!draft)trackEntry(route,category,search)
   const ids=k=>resolve(JSON.parse(localStorage.getItem(k)||'[]')).map(p=>p.sku)
   setSaved(ids(wishlistKey))
   const previous=ids(recentKey).filter(id=>id!==product?.sku).slice(0,4)
@@ -132,7 +140,7 @@ export default function Site({global,blocks,covers,draft,search,route,items,emai
  const home=route==='',title=product?.name||pages[route]
  const selected=choices.filter(p=>cart[p.sku]!=null)
  const cats=collections(items)
- function save(next){setCart(next);try{localStorage.setItem(key,JSON.stringify(next))}catch{setNotice('Allow browser storage to keep your quote list across pages.')}}
+ function save(next,fromProduct=false){if(!draft)trackQuoteChange(cart,next,fromProduct);setCart(next);try{localStorage.setItem(key,JSON.stringify(next))}catch{setNotice('Allow browser storage to keep your quote list across pages.')}}
  function price(p){
   if(!email)return null
   const rows=p.options||[p]
@@ -193,6 +201,7 @@ export default function Site({global,blocks,covers,draft,search,route,items,emai
  {route==='login'&&<><p>{automatic?'Approved buyers can sign in with a single-use email code.':'Approved buyers can request a single-use access code from our Perth team. Choose access code below for your first sign-in.'} <a href="/apply">Apply for an account</a></p><Request automatic={automatic} kind="login"/></>}
  {route==='contact'&&<><Request kind="contact" email={email}/></>}
  {['terms','faq','privacy'].includes(route)&&<Article rows={blocks.slice(1).map(x=>[x.title,x.body])}/>}
+ {route==='privacy'&&<Article rows={[[ 'Optional enquiry information', 'This tab temporarily remembers the entry page, referral service, campaign labels, available search terms, product pages and items added to your quote. The visit expires after 30 minutes of inactivity. We clear it on sign-out or a successful enquiry. Only if you tick the optional box do we attach these details and any search phrase you supply to your enquiry in our admin system. We use this information to understand which pages lead to enquiries. You can request a quote or contact us without sharing it. Please leave personal details out of search phrases.' ]]}/>}
  {route==='privacy'&&<a href="/contact">Contact our privacy team</a>}
  </section>}
  </main>
