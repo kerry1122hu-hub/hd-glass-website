@@ -142,7 +142,7 @@ export function Home({items,grid,cats,blocks,covers}){
  {cats.includes('Handicrafts')&&items.some(p=>p.sku==='gifts')&&<> For seasonal displays, explore <a href={categoryURL('Handicrafts')}>handicrafts</a> and <a href="/gifts.html">gift ideas for retailers</a>.</>}</p>
  </section>
  {cats.includes(arrivals)&&<section id="new-arrivals" className="shelf"><div className="sectionTitle"><h2>{labels.newTitle}</h2><a className="underline" href={categoryURL(arrivals)}>View all new <Icon name="next"/></a></div>
- {grid(items.filter(p=>p.isNew).reverse().slice(0,4))}</section>}
+ {grid(items.filter(p=>p.isNew).reverse().slice(0,5))}</section>}
  <section className="shelf"><div className="sectionTitle"><h2>{labels.categories}</h2><a className="underline" href="/catalogue">View all products <Icon name="next"/></a><div className="railControls">{[-1,1].map(n=><button className="ic" key={n} aria-label={n<0?'Previous categories':'More categories'} onClick={()=>shelf.current.scrollBy({left:n*(shelf.current.firstChild.offsetWidth+20),behavior:'smooth'})}><Icon name={n===1?'next':'prev'}/></button>)}</div></div>
  <div className="categoryRail" ref={shelf}>{groups.map(c=>{
  const cover=covers.find(x=>x.id===c)

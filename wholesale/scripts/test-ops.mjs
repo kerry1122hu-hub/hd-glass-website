@@ -48,6 +48,7 @@ try{
  const arrivals={'graduated-glass-jars':6,'acacia-square-jars':4,'recessed-bamboo-jars':12,'silicone-window-jars':51,'silicone-straw-cups':5}
  const sitemap=(await live('/sitemap.xml')).data
  const newPage=(await live('/catalogue?category=New%20Arrivals')).data
+ const shelf=(await live('/')).data.split('id="new-arrivals"')[1].split('</section>')[0]
  const lines=products.flatMap(x=>x.options.map(o=>o.sku))
  assert.equal(new Set(lines).size,lines.length)
  for(const [sku,count] of Object.entries(arrivals)){
@@ -60,6 +61,14 @@ try{
   assert.equal(detail.status,200)
   assert(detail.data.includes('href="'+host+path+'"')&&!detail.data.includes('content="noindex'))
   assert(!detail.data.includes(entry.options.at(-1).sku))
+  assert(shelf.includes('href="'+path+'"'),sku)
+  assert(detail.data.includes('id="design-detail"')&&detail.data.includes('Add to quote')&&detail.data.includes('What to include in your enquiry'))
+  assert(!detail.data.includes('Preview quote list')&&!detail.data.includes('Local review'))
+  const table=detail.data.split('<tbody>')[1].split('</tbody>')[0]
+  assert.equal((table.match(/type="number"/g)||[]).length,Math.ceil(count/3))
+  assert.equal(table.includes('Reference price'),false)
+  assert.equal(detail.data.includes('Preview capacity'),sku==='silicone-window-jars')
+  for(const file of entry.photos.split('|').slice(0,2))assert(detail.data.includes(file.replace('.webp','-400.webp')),file)
  }
  const p=products[0]
  assert.equal(products.flatMap(x=>x.options).length,270)
@@ -72,6 +81,12 @@ try{
  await post('application',person,'',403)
  await post('quote',{...person,items:[{sku:options[5].sku,qty:8}]},'',403)
  await post('register',{email:person.email,accept:true,companySite:''})
+ for(const [sku,count] of Object.entries(arrivals)){
+  const detail=await live('/'+sku+'.html',{cookie:reader})
+  const table=detail.data.split('<tbody>')[1].split('</tbody>')[0]
+  assert.equal((table.match(/type="number"/g)||[]).length,count)
+  assert(table.includes('Reference price on request')&&!table.includes('Wholesale ·'))
+ }
  const full=await page(reader)
  assert(full.includes('Private-test-model')&&full.includes('345.67')&&!full.includes('123.45')&&!full.includes('122.22'))
  assert.equal(props(full).items.flatMap(x=>x.options).length,270)

@@ -1,3 +1,4 @@
+import {arrivalDetails,arrivalPhotos} from './arrivalDetails.js'
 import {rangeNotes} from './rangeNotes.js'
 export const descriptions = {
   '': 'Source wholesale giftware for your Australian store. Browse glass vases, floral mugs and pantry jars, then ask our Perth team for a mixed-range quote.',
@@ -13,11 +14,7 @@ export const descriptions = {
   privacy: 'Learn how High Doh Group handles trade applications, enquiry details, login sessions and requests to access or correct personal information.'
 }
 export const alt = {
-  'graduated-glass-jars': 'Graduated glass jars filled with amber liquid and topped with stainless steel lids',
-  'acacia-square-jars': 'Square glass pantry jars with round acacia lids holding dried fruit and nuts',
-  'recessed-bamboo-jars': 'Square glass canisters with twin recessed grips in natural bamboo lids',
-  'silicone-window-jars': 'Square glass storage jars in several heights with silicone-edged window lids',
-  'silicone-straw-cups': 'Glass tumblers with bamboo lids, straws and coloured silicone sleeves on a tray',
+ ...Object.fromEntries(Object.keys(arrivalDetails).map(k=>[k,arrivalPhotos[k+'-1.webp']])),
  'square-pantry-jars':'Square glass pantry jars in six heights filled with pasta, grains and dried orange slices',
  'glass-cups':'Clear double-wall glass mug with colourful dried flowers between the walls',
  'storage-jars':'Clear pantry jars with wooden handles and lids on a kitchen counter',
@@ -71,6 +68,7 @@ export const buyingGuides={
 }
 const pageTitles={terms:'Australian Wholesale Terms, Freight and GST','':'Wholesale Giftware Australia','catalogue':'Wholesale Homewares in Perth, WA',apply:'Gift Supplier for Independent Retailers'}
 const productTitles={
+ ...Object.fromEntries(Object.entries(arrivalDetails).map(([k,v])=>[k,v.title])),
  ...Object.fromEntries(Object.entries(rangeNotes).map(([sku,[name]])=>[sku,name.startsWith('Wholesale ')?name:'Wholesale '+name])),
  'vases':'Wholesale Glass Cylinder Vases',
  'glass-cups':'Wholesale Double-Wall Glass Flower Mugs',
@@ -91,7 +89,7 @@ export function productTrail(product){
 export function metadata(origin,route,title,product,category,brand){
  const url=origin+'/'+route+(category?'?category='+encodeURIComponent(category):'')
  const guide=category?buyingGuides[category]:null
- const description=guide?.description||(category==='Elegant Jewellery'?'Contact our Perth team for wholesale jewellery styles, photos, quantities and availability for your Australian store.':product?.description||(category?'Browse wholesale '+category.toLowerCase()+' from our Perth range. Compare available styles and add quantities to a combined trade enquiry.':descriptions[route]))
+ const description=guide?.description||arrivalDetails[product?.sku]?.meta||(category==='Elegant Jewellery'?'Contact our Perth team for wholesale jewellery styles, photos, quantities and availability for your Australian store.':product?.description||(category?'Browse wholesale '+category.toLowerCase()+' from our Perth range. Compare available styles and add quantities to a combined trade enquiry.':descriptions[route]))
  const label=product?(productTitles[product.sku]||'Wholesale '+product.name):category?(guide?.title||category+' wholesale catalogue'):(pageTitles[route]||title)
  const org={'@type':'Organization','@id':origin+'/#company',name:brand,legalName:'HIGH DOH GROUP PTY LTD',url:origin+'/',identifier:{'@type':'PropertyValue',propertyID:'ABN',value:'12662512174'},address:{'@type':'PostalAddress',addressLocality:'Perth',addressRegion:'WA',addressCountry:'AU'}}
  const graph=[org]

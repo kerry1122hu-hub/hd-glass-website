@@ -1,10 +1,5 @@
 // Public buying advice only. Product facts and options remain in the catalogue.
 export const rangeNotes = {
-  'graduated-glass-jars': ['Graduated Glass Jars with Steel Lids', 'For a tasting set, choose the portion size first. If the jars will sit in a gift box, include its internal height in your enquiry.'],
-  'acacia-square-jars': ['Square Glass Jars with Acacia Screw Lids', 'Use the shorter jars for loose tea and the taller ones for dried citrus. Their matching bases let you change the assortment without moving shelf dividers.'],
-  'recessed-bamboo-jars': ['Square Jars with Recessed Bamboo Lids', 'Smooth glass gives a clear view of colourful contents. Ribbed glass adds texture to a neutral display while keeping the same shelf footprint.'],
-  'silicone-window-jars': ['Glass Jars with Silicone Window Lids', 'For a drawer display, measure the inside height and leave room to lift each jar. Use contrasting lid colours to separate spices from baking ingredients.'],
-  'silicone-straw-cups': ['500 mL Glass Straw Cups with Sleeves', 'For a café counter or gift display, choose a core sleeve colour and a smaller run of accents. Enter a separate quantity for each colour.'],
   'handicrafts': ['Handcrafted Gifts for Australian Retailers', 'Planning a seasonal display? Send a colour palette, shelf dimensions and target quantity to our Perth team so we can suggest pieces for your shop.'],
   'gifts': ['Wholesale Gifts for Australian Gift Shops', 'For wedding favours, tell us the guest count and event date. For store displays, list the styles and units you want to compare in one trade quote.'],
   'crystal-gifts': ['Wholesale Crystal Gifts and Awards Australia', 'For an awards night, include the presentation date, number of recipients and any packaging requirements in your enquiry.'],

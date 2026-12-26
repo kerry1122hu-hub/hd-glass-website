@@ -285,3 +285,48 @@
 .productTrail a:hover{text-decoration:underline}
 .productTrail [aria-current]{color:var(--ink)}
 @media(max-width:600px){.storefront .productTrail ol{font-size:12px;gap:4px 7px}.productTrail li+li:before{margin-right:7px}}
+
+/* Five trade ranges. Keep the existing catalogue grid for all other shelves. */
+@media(min-width:1000px){#new-arrivals .grid:has(>.tile:nth-child(5)){grid-template-columns:repeat(5,minmax(0,1fr))}}
+@media(max-width:999px){
+ #new-arrivals .grid{display:grid;grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:clamp(166px,43%,270px);overflow-x:auto;gap:14px;scroll-snap-type:x proximity;padding-bottom:10px}
+ #new-arrivals .tile{scroll-snap-align:start}
+}
+.arrivalPage{max-width:1160px;margin:auto}
+.arrivalPage .sizeLayout{grid-template-columns:52% 1fr;gap:6%}
+.arrivalPage .productLine{align-items:start;gap:10px}
+.arrivalPage .productLine h1{font-size:clamp(36px,4vw,58px);line-height:1.01;margin:14px 0}
+.arrivalPage .productLine .heart{margin-top:12px}
+.arrivalPage .sizeLayout p,.arrivalStory p{margin:13px 0 21px;color:var(--ink);line-height:1.55}
+.arrivalPage .mixTag{background:#ffdfc9;padding:4px 9px;display:inline-block;color:var(--ink)}
+.mixCaption,.mixHeading,.mixFilter{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+.mixCaption{font-size:13px;color:var(--sub);padding:10px 0}
+.mixCaption a{text-decoration:underline}
+.arrivalPage .sizes{margin:0;padding:0;background:none;border:none}
+.arrivalPage .mixHeading small,.arrivalStory small,.arrivalStory summary{font:600 11px/1.5 DM,Arial,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--ink)}
+.arrivalPage .sizes .mixFilter{margin:14px 0;font-size:15px}
+.arrivalPage .mixFilter select{width:auto;max-width:100%;margin:0;padding:9px;font-size:16px}
+.arrivalPage table{margin:6px 0 16px;font-size:14px}
+.arrivalPage .sizes :is(td,th){font-weight:400;border-bottom:1px solid var(--line);padding:6px 4px 6px 0;vertical-align:middle}
+.arrivalPage .sizes tr>:last-child{text-align:right;width:68px;padding-right:0}
+.arrivalPage .sizes thead th{color:var(--sub);font-size:12px}
+.arrivalPage .sizes input{font-size:16px;width:68px;padding:7px 3px;min-height:42px;border:1px solid #afa598;text-align:center}
+.arrivalPage .mixSku{display:block;font-size:12px;color:var(--sub);max-width:16ch;overflow-wrap:anywhere}
+.arrivalPage output:not(:empty){display:block;margin:0 0 12px}
+.arrivalStory{display:grid;grid-template-columns:1fr 46%;align-items:center;margin:60px 0 36px;background:#f5f0e8;scroll-margin-top:110px}
+.arrivalStory>div{padding:10%}
+.arrivalStory h2{font-size:clamp(32px,3.6vw,48px);margin:14px 0}
+.arrivalStory summary{cursor:pointer;padding:14px 0}
+.arrivalPage :is(summary,button,input,select):focus-visible{outline:3px solid #875027;outline-offset:3px}
+@media(min-width:761px) and (max-width:980px){.arrivalPage .sizeLayout{grid-template-columns:46% 50%;gap:4%}.arrivalPage .productLine h1{font-size:34px}}
+@media(max-width:760px){
+ .arrivalPage .sizeLayout,.arrivalStory{grid-template-columns:100%;gap:0}
+ .arrivalPage .productLine h1{font-size:clamp(31px,9vw,40px)}
+ .arrivalPage .mixTag{margin-top:12px}
+ .arrivalPage .mixHeading small,.arrivalStory small,.arrivalStory summary{font-size:10px}
+ .arrivalStory{margin:28px 0}
+ .arrivalStory>div{padding:22px}
+ .arrivalStory .bigPicture{grid-row:1}
+ .arrivalPage .sizes input,.arrivalPage .sizes tr>:last-child{width:58px;min-width:58px}
+ .arrivalPage .mixCaption{font-size:12px}
+}

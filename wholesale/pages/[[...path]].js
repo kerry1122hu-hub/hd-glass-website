@@ -178,7 +178,7 @@ export default function Site({global,blocks,covers,draft,search,route,items,emai
  {draft&&<div className="draftFlag">{draft==='product'?'管理员详情预览 · 完整规格':'草稿预览 · 未发布'}</div>}
  <ShopHeader {...{global,items,cats,email,approved,logout,saved,selected,cart,save}}/>
  <main>
- {home?<Home {...{blocks,covers,items,grid,cats}}/>:product?<><SizePage preview={draft==='product'} packing={global[4]} {...{product,approved,cart,save,ready,setNotice,enlarge}} heart={heart(product)} registered={!!email||draft==='product'} gate={<Registration/>} fallback={<Picture p={product} priority/>}/>
+ {home?<Home {...{blocks,covers,items,grid,cats}}/>:product?<><SizePage key={product.sku} preview={draft==='product'} packing={global[4]} {...{product,approved,cart,save,ready,setNotice,enlarge}} heart={heart(product)} registered={!!email||draft==='product'} gate={<Registration/>} fallback={<Picture p={product} priority/>}/>
  {related.length>0&&<section className="recommend"><h2>You may also like</h2>{grid(related)}</section>}
  {recent.length>0&&<section className="recommend"><h2>Recently viewed</h2>{grid(resolve(recent))}</section>}</>:
  route==='about'?<Factory blocks={blocks}/>:<section className={['catalogue','wishlist'].includes(route)?'listing':'inner'}><small>High Doh Group　/　Wholesale</small><h1>{guide?.heading||category||blocks[0]?.title||title}</h1>
