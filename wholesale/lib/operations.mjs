@@ -205,12 +205,17 @@ async function uploadImage(s,upload){
  return image
 }
 const contentKey='website-v1'
+// The previous About page used a different set of blocks. Preserve stored data.
+function pageBlocks(id,blocks){
+ if(id!=='about'||!blocks||blocks.some(b=>b.id==='store'))return blocks||sections[id]
+ return sections.about
+}
 export async function getContent(s,route,draft){
  const site=await read(s,contentKey)||{}
  function page(id){
   if(!Object.hasOwn(sections,id))return []
   const row=site[id]
-  return (draft===id&&row?.draft)||row?.live||sections[id]
+  return pageBlocks(id,(draft===id&&row?.draft)||row?.live)
  }
  return {global:page('global'),blocks:page(route),covers:['home','catalogue'].includes(route)?page('covers'):[]}
 }
@@ -218,7 +223,7 @@ async function website(s,b){
  const {page,kind}=b
  need(Object.hasOwn(sections,page),'页面不存在')
  const defaults=sections[page]
- const result=row=>({version:row.version,blocks:row.draft||row.live||defaults,draft:!!row.draft,local:env.HD_LOCAL==='1'})
+ const result=row=>({version:row.version,blocks:pageBlocks(page,row.draft||row.live),draft:!!row.draft,local:env.HD_LOCAL==='1'})
  if(kind==='loadPage')return result((await read(s,contentKey))?.[page]||{version:0})
  let blocks
  if(kind==='savePage'){
@@ -240,7 +245,7 @@ async function website(s,b){
     need(x.image||products.some(p=>p.sku===x.sku&&p.image),'轮播图 '+(i+1)+' 需要上传图片或选择带图商品')
     need(x.title?.trim()&&x.cta?.trim()&&x.label?.trim(),'请填写轮播图 '+(i+1)+' 的小标题、标题及按钮文字')
    }else{
-    const group=id=>page==='about'?(id==='lead'?'lead':'rest'):page==='covers'?'covers':id
+    const group=id=>page==='about'?id.split('-')[0]:page==='covers'?'covers':id
     need(d&&group(x.id)===group(fixed[i-n].id),'版块位置不正确')
    }
    const clean={}

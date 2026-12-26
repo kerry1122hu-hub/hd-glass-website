@@ -330,3 +330,67 @@
  .arrivalPage .sizes input,.arrivalPage .sizes tr>:last-child{width:58px;min-width:58px}
  .arrivalPage .mixCaption{font-size:12px}
 }
+
+@media(max-width:800px){.aboutLead img[src$="/acacia-pantry-jars-1.webp"]{aspect-ratio:1}}
+
+/* Our story */
+
+.storefront .hdStory{margin:0;color:#28251e;background:#faf8f2;font:16px/1.65 'Helvetica Neue',Arial,sans-serif}
+.storefront .hdStory a{color:inherit;text-decoration:none}
+.storefront .hdStory .aisle,.storefront .hdStory .storyCta{display:flex;align-items:center;justify-content:space-between}
+.storefront .hdStory .storyLink{border-bottom:1px solid;padding-bottom:3px}
+.storefront .hdStory .scene{position:relative;isolation:isolate;height:clamp(480px,43vw,780px);display:flex;flex-direction:column;justify-content:flex-end;align-items:start;color:white;padding:5% 7%}
+.storefront .hdStory .scene img,.storefront .hdStory .scene:after{position:absolute;inset:0;height:100%;width:100%;object-fit:cover;object-position:center 54%;z-index:-2}
+.storefront .hdStory .scene:after{content:'';background:linear-gradient(25deg,#170f08e6,transparent 69%);z-index:-1}
+.storefront .hdStory small,.storefront .hdStory figcaption{font:500 11px/1.55 Arial;letter-spacing:2px;text-transform:uppercase}
+.storefront .hdStory .scene h2,.storefront .hdStory h2,.storefront .hdStory h3{font:normal clamp(40px,4vw,72px)/1.04 Georgia,serif;letter-spacing:-.045em;margin:20px 0}
+.storefront .hdStory .scene h2{font-size:clamp(80px,9vw,154px);margin:8px 0 18px}
+.storefront .hdStory .scene p{margin:0;font-size:clamp(17px,1.5vw,24px);max-width:28em;line-height:1.4}
+.storefront .hdStory .aisle,.storefront .hdStory .storyGallery,.storefront .hdStory .storyWork{margin:auto;width:86%;max-width:1420px;padding:7vw 0}
+.storefront .hdStory .aisle{gap:10%}
+.storefront .hdStory .aisle article{flex:1}
+.storefront .hdStory .aisle figure{width:45%;position:relative}
+.storefront .hdStory .aisle img{aspect-ratio:1/1.11;object-fit:cover}
+.storefront .hdStory .aisle p,.storefront .hdStory .storyWork>p{max-width:52ch;margin:22px 0}
+.storefront .hdStory figure{margin:0}
+.storefront .hdStory img,.storefront .hdStory video{display:block;width:100%}
+.storefront .hdStory .storyLink{display:inline-block;margin-top:12px;font-size:14px}
+.storefront .hdStory .storyBand{background:#eae6dc}
+.storefront .hdStory .storyGallery h2{margin-bottom:4vw}
+.storefront .hdStory .storyGrid{display:grid;grid-template-columns:1fr 1.18fr 1fr;gap:2vw;align-items:start}
+.storefront .hdStory .storyGrid figure:nth-child(2){margin-top:4vw}
+.storefront .hdStory .storyGrid figcaption{margin-top:16px;letter-spacing:1.4px}
+.storefront .hdStory .storyGrid p{margin:6px 0;font-size:15px}
+.storefront .hdStory video{margin-top:36px;aspect-ratio:16/9;background:#25211f}
+.storefront .hdStory .storyProcess{display:grid;grid-template-columns:repeat(4,1fr);gap:2vw;margin:40px 0 12px}
+.storefront .hdStory .storyProcess img{aspect-ratio:1.44;object-fit:cover}
+.storefront .hdStory .storyProcess p{font-size:14px;margin:0}
+.storefront .hdStory h3{font-size:26px;letter-spacing:-.03em;margin-bottom:10px}
+.storefront .hdStory .storyCta{background:#302c25;color:#faf8f2;padding:5% 7%;gap:28px}
+.storefront .hdStory .storyCta a{display:inline-block;padding:14px 24px;background:#faf8f2;color:#302c25;font-size:14px}
+.storefront .hdStory .storyCta p{max-width:55ch}
+.storefront .hdStory .storyCta a+a{color:white;background:none;border:1px solid #bfb8aa;margin-left:8px}
+@media(max-width:850px){
+.storefront .hdStory .storyCta{display:block}
+.storefront .hdStory .storyProcess{grid-template-columns:1fr 1fr;gap:25px 14px}}
+@media(max-width:700px){
+.storefront .hdStory .scene{height:480px;padding-bottom:38px}
+.storefront .hdStory .scene:after{background:linear-gradient(0deg,#160e06ee,transparent 70%)}
+.storefront .hdStory .scene p{max-width:21em}
+.storefront .hdStory .aisle,.storefront .hdStory .storyGrid{display:block}
+.storefront .hdStory .aisle,.storefront .hdStory .storyWork,.storefront .hdStory .storyGallery,.storefront .hdStory .storyCta{padding:50px 0;width:88%}
+.storefront .hdStory .aisle figure{width:100%;margin-top:32px}
+.storefront .hdStory .storyGrid figure,.storefront .hdStory .storyGrid figure:nth-child(2){margin:32px 0 0}
+.storefront .hdStory .storyGrid img{max-height:106vw;object-fit:contain;background:#eae6dc}
+.storefront .hdStory .storyCta{width:100%;padding:42px 6%}
+.storefront .hdStory .storyCta a{padding:12px;font-size:13px}
+.storefront .hdStory .storyProcess h3{font-size:21px}
+.storefront .hdStory small{font-size:10px}
+.storefront .hdStory .storyWork video{margin-top:20px}}
+
+.storefront .hdStory small{color:inherit}.hdStory video{height:auto}.hdStory .aisle h2{max-width:11ch}.hdStory .storyCta a{white-space:nowrap}
+.aboutPage .aboutLead,.aboutPage .aboutPair{padding:0}
+.storefront .hdStory p{color:inherit}
+.storefront .hdStory article{padding:0;border:0}
+.storefront .hdStory .scene:after{background:linear-gradient(25deg,#170f08ed,transparent 77%)}
+@media(max-width:700px){.storefront .hdStory .scene:after{background:linear-gradient(0deg,#160e06f5,transparent 78%)}}

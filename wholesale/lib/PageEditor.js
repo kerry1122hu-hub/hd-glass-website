@@ -3,8 +3,8 @@ import {useState,useEffect} from 'react'
 import {sections,pageLabels,isSlide,slideTemplate} from './content.mjs'
 import {categories} from './collections'
 import css from './admin.module.css'
-const labels={title:'标题',body:'正文',image:'配图',alt:'图片英文描述',caption:'视频说明',link:'按钮站内链接',cta:'按钮文字',label:'小标题',location:'澳洲办公室',market:'供应地区',factory:'玻璃工厂所在地',accent:'斜体标题',newTitle:'新品栏标题',picks:'精选栏标题',categories:'分类栏标题'}
-const names={lead:'公司介绍',style:'选品理念',team:'珀斯团队',tour:'工厂视频封面',custom:'定制业务',join:'批发合作',top:'公告栏与标志',menu1:'菜单左图',menu2:'菜单右图',footer:'页脚',packing:'详情页包装图',intro:'页面介绍',shelves:'栏目标题',partner:'批发合作',jewellery:'首饰询款'}
+const labels={apply:'申请按钮文字',title:'标题',body:'正文',image:'配图',alt:'图片英文描述',caption:'视频说明',link:'按钮站内链接',cta:'按钮文字',label:'小标题',location:'澳洲办公室',market:'供应地区',factory:'玻璃工厂所在地',accent:'斜体标题',newTitle:'新品栏标题',picks:'精选栏标题',categories:'分类栏标题'}
+const names={store:'门店全景',aisle:'门店陈列',gallery:'工艺品展示',lead:'公司介绍',style:'选品理念',team:'珀斯团队',tour:'工厂视频封面',custom:'定制业务',join:'批发合作',top:'公告栏与标志',menu1:'菜单左图',menu2:'菜单右图',footer:'页脚',packing:'详情页包装图',intro:'页面介绍',shelves:'栏目标题',partner:'批发合作',jewellery:'首饰询款'}
 export default function PageEditor({request,convert,dirty,setDirty,products}){
  const [page,choose]=useState('about'),[state,set]=useState(null),[busy,lock]=useState(false),[msg,say]=useState('')
  useEffect(()=>{let active=true
@@ -53,8 +53,11 @@ export default function PageEditor({request,convert,dirty,setDirty,products}){
  const original=sections[page].find(x=>x.id===b.id)
  const slide=page==='home'&&isSlide(b)
  const displayed=b.image||(slide&&products.find(p=>p.sku===b.sku)?.image)
- const start=page==='about'?1:0,end=slide?count-1:state.blocks.length-1
- const movable=slide||page==='covers'||page==='about'&&i>0
+ const family=b.id.split('-')[0]
+ const grouped=page==='about'&&['plant','detail'].includes(family)
+ const start=grouped?state.blocks.findIndex(x=>x.id.startsWith(family+'-')):0
+ const end=grouped?start+state.blocks.filter(x=>x.id.startsWith(family+'-')).length-1:slide?count-1:state.blocks.length-1
+ const movable=slide||page==='covers'||grouped
  return <details id={b.id} className={css.card} key={page+b.id} open={i===0}>
  <summary>{i+1}　{slide?'轮播图':names[b.id]||b.title||b.id}　{b.label||''}</summary>
  <fieldset disabled={busy} className={css.fields}>
