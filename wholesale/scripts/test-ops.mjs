@@ -44,9 +44,25 @@ try{
  assert.equal((await submit(url)).status,403)
  await post('adminLogin',{password})
  const {products}=await dash()
- assert.equal(products.length,45)
+ assert.equal(products.length,50)
+ const arrivals={'graduated-glass-jars':6,'acacia-square-jars':4,'recessed-bamboo-jars':12,'silicone-window-jars':51,'silicone-straw-cups':5}
+ const sitemap=(await live('/sitemap.xml')).data
+ const newPage=(await live('/catalogue?category=New%20Arrivals')).data
+ const lines=products.flatMap(x=>x.options.map(o=>o.sku))
+ assert.equal(new Set(lines).size,lines.length)
+ for(const [sku,count] of Object.entries(arrivals)){
+  const entry=products.find(x=>x.sku===sku)
+  assert(entry.isNew&&entry.active&&entry.options.length===count)
+  assert(entry.options.every(o=>!o.wholesale&&!o.reference))
+  const path='/'+sku+'.html'
+  assert(sitemap.includes(host+path+'</loc>')&&newPage.includes('href="'+path+'"'),sku)
+  const detail=await live(path)
+  assert.equal(detail.status,200)
+  assert(detail.data.includes('href="'+host+path+'"')&&!detail.data.includes('content="noindex'))
+  assert(!detail.data.includes(entry.options.at(-1).sku))
+ }
  const p=products[0]
- assert.equal(products.flatMap(x=>x.options).length,192)
+ assert.equal(products.flatMap(x=>x.options).length,270)
  const options=p.options.map((v,i)=>({...v,reference:'345.67',model:i===5?'Private-test-model':'',colour:i===5?'Test-colour':'',wholesale:i===5?'122.22':''}))
  await post('saveProduct',{product:{...p,price:'123.45',options}},admin)
  const guest=await page()
@@ -58,19 +74,19 @@ try{
  await post('register',{email:person.email,accept:true,companySite:''})
  const full=await page(reader)
  assert(full.includes('Private-test-model')&&full.includes('345.67')&&!full.includes('123.45')&&!full.includes('122.22'))
- assert.equal(props(full).items.flatMap(x=>x.options).length,192)
+ assert.equal(props(full).items.flatMap(x=>x.options).length,270)
  await post('dashboard',{},reader,401)
  await post('registrations',{},reader,401)
  assert.equal((await post('registrations',{},admin)).records.length,1)
  await post('quote',{...person,items:[{sku:options[5].sku,qty:8}]},reader)
  assert((await dash()).requests[0].lines[0].includes('Test-colour'))
  assert(!('visit' in (await dash()).requests[0]))
- const visit={consent:true,entry:'/catalogue',source:'Google',views:['/vases.html'],added:[options[5].sku],siteQuery:'glass jars',term:'pantry',reported:'glass storage'}
+ const visit={consent:true,entry:'/catalogue',source:'Google',views:['/vases.html'],added:[options[5].sku],siteQuery:'glass jars',term:'pantry',reported:'visitor-test-glass-storage-4892'}
  await post('quote',{...person,items:[{sku:options[5].sku,qty:2}],visit},reader)
  const record=(await dash()).requests[0].visit
  assert.equal(record.products[0].page,'/'+p.sku+'.html')
  assert.equal(record.products[0].added,true)
- assert.equal(record.reported,'glass storage')
+ assert.equal(record.reported,'visitor-test-glass-storage-4892')
  assert.equal(record.refQuery,'')
  assert.equal(record.siteQuery,'glass jars')
  assert.equal(record.term,'pantry')
@@ -78,7 +94,7 @@ try{
  assert(!('visit' in (await dash()).requests[0]))
  await post('contact',{...person,notes:'sample',visit})
  assert.equal((await dash()).requests[0].visit.entry,'/catalogue')
- assert(!(await page()).includes('glass storage'))
+ assert(!(await page()).includes('visitor-test-glass-storage-4892'))
  assert((await live('/privacy')).data.includes('Optional enquiry information'))
  assert((await live('/contact')).data.includes('Share how I found you'))
  await post('saveProduct',{product:p},admin,409)

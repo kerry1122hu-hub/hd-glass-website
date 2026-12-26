@@ -13,6 +13,11 @@ export const descriptions = {
   privacy: 'Learn how High Doh Group handles trade applications, enquiry details, login sessions and requests to access or correct personal information.'
 }
 export const alt = {
+  'graduated-glass-jars': 'Graduated glass jars filled with amber liquid and topped with stainless steel lids',
+  'acacia-square-jars': 'Square glass pantry jars with round acacia lids holding dried fruit and nuts',
+  'recessed-bamboo-jars': 'Square glass canisters with twin recessed grips in natural bamboo lids',
+  'silicone-window-jars': 'Square glass storage jars in several heights with silicone-edged window lids',
+  'silicone-straw-cups': 'Glass tumblers with bamboo lids, straws and coloured silicone sleeves on a tray',
  'square-pantry-jars':'Square glass pantry jars in six heights filled with pasta, grains and dried orange slices',
  'glass-cups':'Clear double-wall glass mug with colourful dried flowers between the walls',
  'storage-jars':'Clear pantry jars with wooden handles and lids on a kitchen counter',

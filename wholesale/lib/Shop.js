@@ -142,7 +142,7 @@ export function Home({items,grid,cats,blocks,covers}){
  {cats.includes('Handicrafts')&&items.some(p=>p.sku==='gifts')&&<> For seasonal displays, explore <a href={categoryURL('Handicrafts')}>handicrafts</a> and <a href="/gifts.html">gift ideas for retailers</a>.</>}</p>
  </section>
  {cats.includes(arrivals)&&<section id="new-arrivals" className="shelf"><div className="sectionTitle"><h2>{labels.newTitle}</h2><a className="underline" href={categoryURL(arrivals)}>View all new <Icon name="next"/></a></div>
- {grid(items.filter(p=>p.isNew).slice(0,4))}</section>}
+ {grid(items.filter(p=>p.isNew).reverse().slice(0,4))}</section>}
  <section className="shelf"><div className="sectionTitle"><h2>{labels.categories}</h2><a className="underline" href="/catalogue">View all products <Icon name="next"/></a><div className="railControls">{[-1,1].map(n=><button className="ic" key={n} aria-label={n<0?'Previous categories':'More categories'} onClick={()=>shelf.current.scrollBy({left:n*(shelf.current.firstChild.offsetWidth+20),behavior:'smooth'})}><Icon name={n===1?'next':'prev'}/></button>)}</div></div>
  <div className="categoryRail" ref={shelf}>{groups.map(c=>{
  const cover=covers.find(x=>x.id===c)
@@ -160,6 +160,7 @@ export function Catalogue({jewel,cover,items,category,cats,grid,search,approved,
  const [q,query]=useState(search),[sort,order]=useState('featured'),[colour,filter]=useState('')
  if(category===jewellery&&!items.some(p=>p.category===jewellery))return <div className="jewelEnquiry"><img src={jewel.image||cover?.image?'/images/'+(jewel.image||cover.image):'/jewellery.svg'} alt={jewel.alt}/><div><h2>{jewel.title}</h2><p>{jewel.body}</p><a className="btn" href={jewel.link}>{jewel.cta} <Icon name="next"/></a> <a className="underline" href="/catalogue">All products</a></div></div>
  const all=items.filter(p=>(category===arrivals?p.isNew:!category||p.category===category)&&matches(p,q))
+ if(category===arrivals)all.reverse()
  const colours=[...new Set(all.flatMap(p=>p.options.map(o=>o.colour)).filter(Boolean))].sort()
  const list=all.filter(p=>!colour||p.options.some(o=>o.colour===colour))
  function min(p){return Math.min(...p.options.map(o=>Number(approved?o.wholesale||p.price:o.reference)||Infinity))}

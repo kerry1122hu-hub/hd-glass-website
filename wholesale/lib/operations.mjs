@@ -39,7 +39,7 @@ async function update(s,key,change){
  need(false,'Record changed. Refresh and try again.',409)
 }
 // Launch assortment. An explicit editor selection always takes precedence.
-const launchArrivals=['petal-cup','pastel-relief-vases','bamboo-coffee-jars','fluted-bulb-vases']
+const launchArrivals=['graduated-glass-jars','acacia-square-jars','recessed-bamboo-jars','silicone-window-jars','silicone-straw-cups','petal-cup','pastel-relief-vases','bamboo-coffee-jars','fluted-bulb-vases']
 let initial
 function seed(){
  if(!initial)initial=parse(readFileSync(process.cwd()+'/data/products.example.csv'),{columns:true,bom:true,trim:true,skip_empty_lines:true}).map(({aud_ex_gst,...p})=>({...p,isNew:launchArrivals.includes(p.sku),photos:p.photos||p.image,active:true,version:0,price:''}))
